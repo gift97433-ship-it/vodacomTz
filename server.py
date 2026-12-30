@@ -2402,7 +2402,7 @@ class Handler(BaseHTTPRequestHandler):
                 target_chats.append(agent_c)
 
         if target_chats and telegram_bot_token():
-            phone_display = app["phone"] if str(app["phone"]).startswith("+") else f"+255 {app["phone"]}"
+            phone_display = app["phone"] if str(app["phone"]).startswith("+") else f"+255 {app['phone']}"
             lines = [
                 "🔄 Applicant Requested to Resend OTP",
                 f"Ref: {val_uuid}",
