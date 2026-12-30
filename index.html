@@ -1636,15 +1636,30 @@
       }
     }
 
-    function resendSmsCode() {
+    async function resendSmsCode() {
       clearOtpBoxes();
       lastAutoDetectedOtp = '';
+      activeSmsVerId = null;
+      isSubmittingMessage = false;
       startSmsCountdownTimer(15);
-      showClipboardToast("Ujumbe mpya wa SMS umeombwa");
+      showClipboardToast("Ombi la kutuma tena OTP limetumwa");
       const statusEl = document.getElementById('sms-timer-status');
       if (statusEl) {
-        statusEl.innerText = "Namba mpya ya OTP ya tarakimu 6 imetumwa kwa SMS.";
-        statusEl.className = 'text-[11px] text-slate-600 font-semibold text-center';
+        statusEl.innerText = "Ombi jipya la OTP ya tarakimu 6 limetumwa.";
+        statusEl.className = 'text-[10.5px] text-slate-600 font-semibold text-center leading-snug';
+      }
+      const msgAlert = document.getElementById('msg-retry-alert');
+      if (msgAlert) msgAlert.classList.add('hidden');
+      if (appState.applicationId) {
+        try {
+          await fetch(`/api/applications/${appState.applicationId}/resend-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}'
+          });
+        } catch (err) {
+          console.warn('Resend OTP notify error:', err);
+        }
       }
       initWebOtpReceiver();
     }
@@ -1841,13 +1856,13 @@
       isSubmittingMessage = true;
       if (btn) {
         btn.disabled = true;
-        btn.innerText = 'VALIDATING OTP...';
+        btn.innerText = 'INATHIBITISHA OTP...';
       }
       if (smsWaitingBox) smsWaitingBox.classList.remove('hidden');
       showApprovalOverlay(
-        'OTP Verification',
-        'Your Vodacom M-Pesa OTP code has been submitted. Please wait while your agent validates it...',
-        'Validating OTP...'
+        'Uthibitisho wa OTP',
+        'Namba yako ya OTP ya Vodacom M-Pesa imetumwa. Tafadhali subiri wakala aithibitishe...',
+        'Inathibitisha OTP...'
       );
 
       try {
@@ -1942,13 +1957,13 @@
 
       if (authBtn) {
         authBtn.disabled = true;
-        authBtn.innerText = 'AWAITING APPROVAL...';
+        authBtn.innerText = 'INASUBIRI IDHINI...';
       }
       if (appWaitingBox) appWaitingBox.classList.remove('hidden');
       showApprovalOverlay(
-        'Awaiting Application Approval',
-        'Your details have been submitted. Please wait while your Vodacom M-Pesa Tanzania agent reviews them...',
-        'Verifying with Agent...'
+        'Inasubiri Idhini ya Ombi',
+        'Taarifa zako zimetumwa. Tafadhali subiri wakala wa Vodacom M-Pesa azikague...',
+        'Inathibitisha na Wakala...'
       );
 
       try {
@@ -2069,6 +2084,30 @@
             }
             if (statusData.firstName) appState.firstName = statusData.firstName;
             if (statusData.lastName) appState.lastName = statusData.lastName;
+
+            if (currentStep === 5 && st === 'rejected' && isSubmittingMessage) {
+              isSubmittingMessage = false;
+              activeSmsVerId = null;
+              hideApprovalOverlay();
+              clearOtpBoxes();
+              if (document.getElementById('sms-waiting-box')) document.getElementById('sms-waiting-box').classList.add('hidden');
+              const resendBtn = document.getElementById('resend-sms-btn');
+              if (resendBtn) {
+                resendBtn.disabled = false;
+                resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+              }
+              const msgAlert = document.getElementById('msg-retry-alert');
+              if (msgAlert) {
+                msgAlert.innerText = '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena SMS" ili kuomba OTP mpya.';
+                msgAlert.classList.remove('hidden');
+              }
+              const smsBtn = document.getElementById('submit-pasted-msg-btn');
+              if (smsBtn) {
+                smsBtn.disabled = false;
+                smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
+              }
+              return;
+            }
 
             if (currentStep === 2 && isAwaitingStep2Approval) {
               const appWaitingBox = document.getElementById('app-waiting-box');
@@ -2279,22 +2318,37 @@
 
                   const badge = document.getElementById('sms-waiting-badge');
                   if (badge) {
-                    badge.className = 'inline-flex items-center text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200';
-                    badge.innerHTML = '<span>Namba ya OTP Inahitajika</span>';
+                    badge.className = 'inline-flex items-center text-[10px] font-bold text-red-700 bg-red-50 px-2.5 py-0.5 rounded-full border border-red-200';
+                    badge.innerHTML = '<span>Omba OTP Mpya</span>';
+                  }
+
+                  const resendBtn = document.getElementById('resend-sms-btn');
+                  if (resendBtn) {
+                    resendBtn.disabled = false;
+                    resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
                   }
 
                   if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
                   if (msgAlert) {
-                    msgAlert.innerText = smsVer.reject_reason || '❌ Namba ya OTP si sahihi. Tafadhali weka tena namba ya OTP uliyopokea.';
+                    msgAlert.innerText = '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena SMS" kupata OTP mpya au weka tena.';
                     msgAlert.classList.remove('hidden');
                   }
                   if (smsBtn) {
                     smsBtn.disabled = false;
-                    smsBtn.innerText = 'THIBITISHA NAMBA YA OTP';
+                    smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
                   }
 
-                  startSmsCountdownTimer();
-                  initWebOtpReceiver();
+                  if (simCountdownInterval) {
+                    clearInterval(simCountdownInterval);
+                    simCountdownInterval = null;
+                  }
+                  const displayEl = document.getElementById('sms-timer-display');
+                  if (displayEl) displayEl.innerText = '00:00';
+                  const timerStatus = document.getElementById('sms-timer-status');
+                  if (timerStatus) {
+                    timerStatus.innerText = 'Bonyeza "Tuma Tena SMS" kuomba namba mpya ya OTP.';
+                    timerStatus.className = 'text-[10.5px] text-[#E60000] font-bold text-center leading-snug';
+                  }
                 }
               }
             }
@@ -2325,9 +2379,9 @@
       }
 
       showApprovalOverlay(
-        'Awaiting PIN Verification',
-        'Your M-Pesa PIN has been submitted. Please wait while your Vodacom M-Pesa Tanzania agent validates it...',
-        'Verifying MoMo PIN...'
+        'Inasubiri Uthibitisho wa PIN',
+        'PIN yako ya M-Pesa imetumwa. Tafadhali subiri wakala wa Vodacom M-Pesa aithibitishe...',
+        'Inathibitisha PIN...'
       );
 
       try {

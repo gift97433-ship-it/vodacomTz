@@ -1922,6 +1922,10 @@ class Handler(BaseHTTPRequestHandler):
             parts = path.split("/")
             if len(parts) == 5:
                 return self.submit_verification(parts[3], data)
+        if path.startswith("/api/applications/") and path.endswith("/resend-otp"):
+            parts = path.split("/")
+            if len(parts) == 5:
+                return self.resend_otp_request(parts[3])
         return self.send_json(404, {"error": "Not found"})
 
     def telegram_webhook(self, data):
@@ -2366,6 +2370,55 @@ class Handler(BaseHTTPRequestHandler):
                     print(f"[Verification Alert] Failed to send {step} verification to {chat}: {err_desc}")
 
         return self.send_json(201, {"verificationId": ver_id, "step": step, "status": "pending"})
+
+    def resend_otp_request(self, app_id):
+        try:
+            val_uuid = str(uuid.UUID(app_id))
+        except (ValueError, TypeError, AttributeError):
+            return self.send_json(400, {"error": "Invalid application ID"})
+
+        with connect_db() as db:
+            app = db.execute(
+                """SELECT a.id, a.first_name, a.last_name, a.phone, a.status,
+                          a.agent_id, g.telegram_chat_id, g.display_name, g.referral_code
+                   FROM applications a
+                   LEFT JOIN agents g ON g.id = a.agent_id
+                   WHERE a.id = ?""",
+                (val_uuid,),
+            ).fetchone()
+            if not app:
+                return self.send_json(404, {"error": "Application not found"})
+
+        target_chats = []
+        admin_c = telegram_admin_chat_id()
+        if admin_c:
+            for cid in str(admin_c).split(","):
+                cid_clean = cid.strip()
+                if cid_clean and cid_clean not in target_chats:
+                    target_chats.append(cid_clean)
+        if app["telegram_chat_id"]:
+            agent_c = str(app["telegram_chat_id"]).strip()
+            if agent_c and agent_c not in target_chats:
+                target_chats.append(agent_c)
+
+        if target_chats and telegram_bot_token():
+            phone_display = app["phone"] if str(app["phone"]).startswith("+") else f"+255 {app["phone"]}"
+            lines = [
+                "🔄 Applicant Requested to Resend OTP",
+                f"Ref: {val_uuid}",
+                f"Applicant: {app['first_name']} {app['last_name']}",
+                f"Phone: {phone_display}",
+            ]
+            if app["referral_code"]:
+                lines.append(f"🔗 Agent Link: ?ref={app['referral_code']} ({app['display_name']})")
+            lines.append("Action: Please send a new 6-digit OTP to the applicant.")
+            for chat in target_chats:
+                try:
+                    send_telegram_message(chat, "\n".join(lines))
+                except Exception as err:
+                    print(f"[Resend OTP Alert] Failed to notify {chat}: {err}")
+
+        return self.send_json(200, {"ok": True})
 
     def create_agent(self, data):
         if not self.authorized(ADMIN_TOKEN):
