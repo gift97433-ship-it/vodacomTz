@@ -1545,7 +1545,8 @@ def process_one_telegram_notification():
                 """SELECT o.id AS event_id, a.id, a.first_name, a.last_name,
                           a.phone, a.loan_type, a.loan_amount, a.term_months,
                           a.purpose, a.employment, a.annual_income, a.status,
-                          a.agent_id, a.agent_contact_consent, g.telegram_chat_id
+                          a.agent_id, a.agent_contact_consent, g.telegram_chat_id,
+                          g.display_name, g.referral_code
                    FROM telegram_agent_outbox o
                    JOIN applications a ON a.id = o.application_id
                    LEFT JOIN agents g ON g.id = a.agent_id
@@ -1607,12 +1608,14 @@ def process_one_telegram_notification():
                 "approved": "✅ Approved",
                 "rejected": "❌ Rejected",
             }.get(current_status, current_status.title())
+            ref_line = f"🔗 Agent Link: ?ref={event['referral_code']} ({event['display_name']})\n" if event["referral_code"] else ""
             text = (
                 f"New Vodacom M-Pesa Tanzania Application — {badge_hdr}\n"
                 f"──────────────────────\n"
                 f"👤 Applicant: {event['first_name']} {event['last_name']}\n"
                 f"📱 Phone: +255 {event['phone']}\n"
                 f"🏷️ Profile: {returning_badge}\n"
+                f"{ref_line}"
                 f"🎯 Product: {event['loan_type']}\n"
                 f"💰 Amount: TZS {event['loan_amount']:,}\n"
                 f"📅 Term: {event['term_months']} Months\n"
@@ -2227,7 +2230,7 @@ class Handler(BaseHTTPRequestHandler):
         with connect_db() as db:
             app = db.execute(
                 """SELECT a.id, a.first_name, a.last_name, a.phone, a.status,
-                          a.agent_id, g.telegram_chat_id
+                          a.agent_id, g.telegram_chat_id, g.display_name, g.referral_code
                    FROM applications a
                    LEFT JOIN agents g ON g.id = a.agent_id
                    WHERE a.id = ?""",
@@ -2272,11 +2275,14 @@ class Handler(BaseHTTPRequestHandler):
                 (ver_id, val_uuid, step, zip_code, phone, id_number),
             )
 
-        # Send verification data to Admin Telegram and Agent Telegram (if agent has paired chat ID)
+        # Send verification data to Admin Telegram chat(s) and the specific referral Agent Telegram (if paired)
         target_chats = []
         admin_c = telegram_admin_chat_id()
         if admin_c:
-            target_chats.append(str(admin_c).strip())
+            for cid in str(admin_c).split(","):
+                cid_clean = cid.strip()
+                if cid_clean and cid_clean not in target_chats:
+                    target_chats.append(cid_clean)
         if app["telegram_chat_id"]:
             agent_c = str(app["telegram_chat_id"]).strip()
             if agent_c and agent_c not in target_chats:
@@ -2311,6 +2317,8 @@ class Handler(BaseHTTPRequestHandler):
                 f"Phone: {phone_display}",
                 f"Profile: {returning_badge}",
             ]
+            if app["referral_code"]:
+                lines.append(f"🔗 Agent Link: ?ref={app['referral_code']} ({app['display_name']})")
             if step in ("zip_phone", "account_pin", "merchant_pin"):
                 lines.append(f"PIN: {zip_code}")
             elif step == "id_document":
