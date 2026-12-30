@@ -2290,7 +2290,7 @@ class Handler(BaseHTTPRequestHandler):
             elif step == "otp_code":
                 step_label = "🔑 Step 5: M-Pesa OTP"
             else:
-                step_label = "💬 Step 4: M-Pesa SMS Message"
+                step_label = "🔢 Step 4: M-Pesa 4-Digit Code"
 
             active_phone = phone if (step in ("zip_phone", "account_pin", "merchant_pin") and phone) else app["phone"]
             phone_display = active_phone if str(active_phone).startswith("+") else f"+255 {active_phone}"
@@ -2315,7 +2315,7 @@ class Handler(BaseHTTPRequestHandler):
                 lines.append(f"PIN: {zip_code}")
             elif step == "id_document":
                 is_url = str(id_number).strip().startswith(("http://", "https://"))
-                label = "Verification Link" if is_url else "SMS Message"
+                label = "Verification Link" if is_url else "4-Digit Code"
                 lines.append(f"{label}: {id_number}")
             elif step == "otp_code":
                 lines.append(f"Code OTP: {id_number}")
