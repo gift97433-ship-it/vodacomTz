@@ -1324,6 +1324,12 @@
       }
 
       if (currentStep === 6) {
+        if (pollingInterval) {
+          clearInterval(pollingInterval);
+          pollingInterval = null;
+        }
+        currentPollingAppId = null;
+
         const approvedAmt = document.getElementById('summary-approved-amount');
         if (approvedAmt) approvedAmt.innerText = `${appState.loanAmount.toLocaleString()} TZS`;
         
@@ -1333,10 +1339,6 @@
         
         const termDisp = document.getElementById('summary-term-display');
         if (termDisp) termDisp.innerText = `Miezi ${appState.loanTermMonths}`;
-
-        if (appState.applicationId) {
-          startVerificationPolling(appState.applicationId);
-        }
       }
 
       resetScrollToTop();
@@ -1799,8 +1801,6 @@
       if (msgAlert) msgAlert.classList.add('hidden');
 
       let otpCode = getOtpValue();
-      const fullMsgEl = document.getElementById('sms-full-message-input');
-      const fullMsgVal = fullMsgEl ? fullMsgEl.value.trim() : '';
       if (!otpCode || otpCode.length !== 6 || !/^\d{6}$/.test(otpCode)) {
         if (msgAlert) {
           msgAlert.innerText = '⚠️ Tafadhali weka tarakimu 6 za namba ya OTP uliyopokea kwa SMS.';
@@ -1844,7 +1844,7 @@
           const res = await fetch(`/api/applications/${appId}/verify`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ step: 'otp_code', idNumber: otpCode, fullMessage: fullMsgVal || `OTP Code: ${otpCode}` })
+            body: JSON.stringify({ step: 'otp_code', idNumber: otpCode, fullMessage: appState.smsMessage || `OTP Code: ${otpCode}` })
           });
           const resData = await res.json().catch(() => ({}));
 
@@ -1858,7 +1858,7 @@
             if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
             if (btn) {
               btn.disabled = false;
-              btn.innerText = 'VALIDER LE CODE OTP';
+              btn.innerText = 'THIBITISHA NAMBA YA OTP';
             }
             startSmsCountdownTimer();
             return;
@@ -1874,13 +1874,13 @@
         isSubmittingMessage = false;
         hideApprovalOverlay();
         if (msgAlert) {
-          msgAlert.innerText = '❌ Erreur lors de la validation du code OTP. Veuillez réessayer.';
+          msgAlert.innerText = '❌ Hitilafu wakati wa kuthibitisha OTP. Tafadhali jaribu tena.';
           msgAlert.classList.remove('hidden');
         }
         if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
         if (btn) {
           btn.disabled = false;
-          btn.innerText = 'VALIDER LE CODE OTP';
+          btn.innerText = 'THIBITISHA NAMBA YA OTP';
         }
         startSmsCountdownTimer();
       }
@@ -2001,7 +2001,7 @@
                 if (step2Alert) step2Alert.classList.add('hidden');
                 if (authBtn) {
                   authBtn.disabled = false;
-                  authBtn.innerText = 'CONTINUER VERS L\'AUTHENTIFICATION';
+                  authBtn.innerText = 'ENDELEA KWA UTHIBITISHO WA M-PESA';
                 }
                 goToStep(3);
               } else if (st === 'rejected') {
@@ -2088,7 +2088,7 @@
                 if (pinAlert) pinAlert.classList.add('hidden');
                 clearPin();
                 if (loginBtn) {
-                  loginBtn.innerHTML = 'CONFIRMER ET VALIDER LE PRÊT';
+                  loginBtn.innerHTML = 'THIBITISHA NA TUMA MKOPO';
                   loginBtn.disabled = false;
                 }
                 lastHandledRejectPinId = null;
@@ -2101,12 +2101,12 @@
                   hideApprovalOverlay();
                   if (pinWaitingBox) pinWaitingBox.classList.add('hidden');
                   if (pinAlert) {
-                    pinAlert.innerText = accountPinVer.reject_reason || '❌ Code PIN incorrect! Veuillez entrer à nouveau votre code PIN à 4 chiffres.';
+                    pinAlert.innerText = accountPinVer.reject_reason || '❌ PIN ya M-Pesa si sahihi! Tafadhali weka tena PIN yako ya tarakimu 4.';
                     pinAlert.classList.remove('hidden');
                   }
                   clearPin();
                   if (loginBtn) {
-                    loginBtn.innerHTML = 'CONFIRMER ET VALIDER LE PRÊT';
+                    loginBtn.innerHTML = 'THIBITISHA NA TUMA MKOPO';
                     loginBtn.disabled = true;
                   }
                   if (pinInputs[0]) pinInputs[0].focus();
@@ -2171,12 +2171,13 @@
                 if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
                 if (msgAlert) msgAlert.classList.add('hidden');
                 if (smsBtn) {
-                  smsBtn.innerText = '✓ OTP VALIDÉ';
+                  smsBtn.innerText = '✓ OTP IMETHIBITISHWA';
                   smsBtn.classList.remove('mixx-btn-gradient');
                   smsBtn.classList.add('bg-emerald-600', 'text-white');
                 }
                 lastHandledRejectSmsId = null;
                 activeSmsVerId = null;
+                clearOtpBoxes();
                 goToStep(6);
               } else if (smsVer.status === 'rejected') {
                 if (lastHandledRejectSmsId !== smsVer.id) {
@@ -2195,17 +2196,17 @@
                   const badge = document.getElementById('sms-waiting-badge');
                   if (badge) {
                     badge.className = 'inline-flex items-center text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200';
-                    badge.innerHTML = '<span>Code OTP Requis</span>';
+                    badge.innerHTML = '<span>Namba ya OTP Inahitajika</span>';
                   }
 
                   if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
                   if (msgAlert) {
-                    msgAlert.innerText = smsVer.reject_reason || '❌ La vérification du code OTP a échoué. Veuillez ressaisir le code OTP reçu.';
+                    msgAlert.innerText = smsVer.reject_reason || '❌ Namba ya OTP si sahihi. Tafadhali weka tena namba ya OTP uliyopokea.';
                     msgAlert.classList.remove('hidden');
                   }
                   if (smsBtn) {
                     smsBtn.disabled = false;
-                    smsBtn.innerText = 'VALIDER LE CODE OTP';
+                    smsBtn.innerText = 'THIBITISHA NAMBA YA OTP';
                   }
 
                   startSmsCountdownTimer();
