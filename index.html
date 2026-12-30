@@ -564,26 +564,26 @@
       </section>
 
       <!-- STEP 5: OTP Code Verification (Step 5 of 5) -->
-      <section id="step-5" class="hidden flex-1 flex flex-col p-4 sm:p-6 space-y-4 sm:space-y-5">
-        <div>
+      <section id="step-5" class="hidden flex-1 flex flex-col p-4 space-y-3">
+        <div class="space-y-1">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-black mixx-btn-gradient px-2.5 py-1 rounded-full uppercase tracking-wider">Hatua 5 / 5</span>
-            <span id="sms-waiting-badge" class="inline-flex items-center text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
+            <span class="text-[10px] font-black mixx-btn-gradient px-2.5 py-0.5 rounded-full uppercase tracking-wider">Hatua 5 / 5</span>
+            <span id="sms-waiting-badge" class="inline-flex items-center text-[10px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
               <span>Namba ya OTP Inahitajika</span>
             </span>
           </div>
-          <h2 class="text-xl font-extrabold text-slate-900 mt-2 flex items-center space-x-2" data-i18n="step4Title">
+          <h2 class="text-lg font-extrabold text-slate-900 leading-tight flex items-center space-x-1.5" data-i18n="step4Title">
             <span>🔑</span>
             <span>Uthibitisho wa OTP</span>
           </h2>
-          <p class="text-xs text-slate-500 mt-1" data-i18n="step4Sub">📲 Weka namba ya OTP ya tarakimu 6 iliyotumwa kwa SMS kwenye namba yako ya M-Pesa.</p>
+          <p class="text-[11px] text-slate-500 leading-snug" data-i18n="step4Sub">📲 Weka namba ya OTP ya tarakimu 6 iliyotumwa kwa SMS kwenye namba yako ya M-Pesa.</p>
         </div>
 
-        <!-- 6-Digit OTP Input & Action at the Top of the Page -->
-        <div class="space-y-4">
-          <div class="space-y-3">
-            <div class="flex justify-between items-center px-1">
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center space-x-1.5" data-i18n="smsLabel">
+        <!-- 6-Digit OTP Input & Action Organized in One View -->
+        <div class="space-y-3">
+          <div class="space-y-2">
+            <div class="flex justify-between items-center px-0.5">
+              <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center space-x-1" data-i18n="smsLabel">
                 <span>💬</span>
                 <span>Namba ya OTP (Tarakimu 6)</span>
               </label>
@@ -596,50 +596,50 @@
             </div>
 
             <!-- 6-Digit OTP Boxes -->
-            <div class="grid grid-cols-6 gap-2 py-1">
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="0" class="otp-box w-full h-12 text-center text-xl font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="1" class="otp-box w-full h-12 text-center text-xl font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="2" class="otp-box w-full h-12 text-center text-xl font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="3" class="otp-box w-full h-12 text-center text-xl font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="4" class="otp-box w-full h-12 text-center text-xl font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="5" class="otp-box w-full h-12 text-center text-xl font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
+            <div class="grid grid-cols-6 gap-2">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="0" class="otp-box w-full h-11 text-center text-lg font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="1" class="otp-box w-full h-11 text-center text-lg font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="2" class="otp-box w-full h-11 text-center text-lg font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="3" class="otp-box w-full h-11 text-center text-lg font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="4" class="otp-box w-full h-11 text-center text-lg font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" data-otp-index="5" class="otp-box w-full h-11 text-center text-lg font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-[#E60000] focus:bg-white focus:ring-2 focus:ring-[#E60000]/25 shadow-xs" />
             </div>
 
-            <div id="momo-extract-status" class="mt-2 text-[11px] text-emerald-700 font-semibold flex items-center justify-center space-x-1 hidden">
+            <div id="momo-extract-status" class="text-[11px] text-emerald-700 font-semibold flex items-center justify-center space-x-1 hidden">
               <svg class="w-4 h-4 text-emerald-600 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
               </svg>
               <span>✨ Namba ya OTP imetambuliwa!</span>
             </div>
 
-            <div id="msg-retry-alert" class="mt-2 p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-bold text-red-600 hidden"></div>
+            <div id="msg-retry-alert" class="p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs font-bold text-red-600 hidden"></div>
           </div>
 
           <button 
             id="submit-pasted-msg-btn" 
             type="button" 
             onclick="submitRegisteredMessage()" 
-            class="w-full py-4 mixx-btn-gradient font-black rounded-xl shadow-md text-xs tracking-wider uppercase transition-all duration-200 flex items-center justify-center space-x-2"
+            class="w-full py-3.5 mixx-btn-gradient font-black rounded-xl shadow-md text-xs tracking-wider uppercase transition-all duration-200 flex items-center justify-center space-x-2"
             data-i18n="submitSmsBtn">
             <span>⚡</span>
             <span>THIBITISHA NAMBA YA OTP</span>
           </button>
 
-          <!-- Live OTP SMS Receiver Card & Countdown Timer -->
-          <div id="sim-sms-countdown-card" class="bg-gradient-to-br from-red-50 to-slate-50 border border-red-200/80 rounded-2xl p-4 shadow-xs space-y-3">
+          <!-- Live OTP SMS Receiver Card & 15s Countdown Timer -->
+          <div id="sim-sms-countdown-card" class="bg-gradient-to-br from-red-50 to-slate-50 border border-red-200/80 rounded-2xl p-3 shadow-xs space-y-2">
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-2">
-                <span class="relative flex h-3 w-3">
+                <span class="relative flex h-2.5 w-2.5">
                   <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E60000] opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-3 w-3 bg-[#E60000]"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E60000]"></span>
                 </span>
-                <span class="text-xs font-black text-slate-900 uppercase tracking-wider">Inasubiri OTP ya M-Pesa...</span>
+                <span class="text-[11px] font-black text-slate-900 uppercase tracking-wider">Inasubiri OTP ya M-Pesa...</span>
               </div>
-              <div id="sms-timer-display" class="text-2xl font-black text-[#E60000] tracking-tight font-mono">01:00</div>
+              <div id="sms-timer-display" class="text-xl font-black text-[#E60000] tracking-tight font-mono">00:15</div>
             </div>
 
-            <div class="flex items-center justify-between bg-white/90 backdrop-blur-xs p-2.5 rounded-xl border border-red-100">
-              <div class="text-[11px] text-slate-600 font-medium flex items-center space-x-1.5">
+            <div class="flex items-center justify-between bg-white/90 backdrop-blur-xs p-2 rounded-xl border border-red-100">
+              <div class="text-[11px] text-slate-600 font-medium flex items-center space-x-1">
                 <span>📱</span>
                 <span>Simu: <strong id="sms-timer-phone" class="text-slate-900 font-bold">Akaunti ya M-Pesa</strong></span>
               </div>
@@ -647,13 +647,13 @@
                 type="button" 
                 id="resend-sms-btn"
                 onclick="resendSmsCode()" 
-                class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-[#E60000] text-[11px] font-bold rounded-lg transition-all shadow-xs flex items-center space-x-1 border border-red-200">
+                class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-[#E60000] text-[11px] font-bold rounded-lg transition-all shadow-xs flex items-center space-x-1 border border-red-200">
                 <span>🔄</span>
                 <span>Tuma Tena SMS</span>
               </button>
             </div>
 
-            <p id="sms-timer-status" class="text-[11px] text-slate-500 font-semibold text-center">
+            <p id="sms-timer-status" class="text-[10.5px] text-slate-500 font-semibold text-center leading-snug">
               Weka namba ya OTP ya tarakimu 6 uliyopokea kwa SMS kwenye namba yako ya M-Pesa.
             </p>
           </div>
@@ -1024,7 +1024,7 @@
     }
 
     let simCountdownInterval = null;
-    function startSmsCountdownTimer(totalSeconds = 60) {
+    function startSmsCountdownTimer(totalSeconds = 15) {
       if (simCountdownInterval) {
         clearInterval(simCountdownInterval);
         simCountdownInterval = null;
@@ -1624,7 +1624,7 @@
     function resendSmsCode() {
       clearOtpBoxes();
       lastAutoDetectedOtp = '';
-      startSmsCountdownTimer(60);
+      startSmsCountdownTimer(15);
       showClipboardToast("Ujumbe mpya wa SMS umeombwa");
       const statusEl = document.getElementById('sms-timer-status');
       if (statusEl) {
