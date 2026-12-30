@@ -676,38 +676,42 @@
         </div>
       </section>
 
-      <!-- STEP 6: Live Application Status & Approved Dashboard (Final Phase) -->
+      <!-- STEP 6: Application Submitted / Pending 72 Hours (Final Phase) -->
       <section id="step-6" class="hidden flex-1 flex flex-col p-4 sm:p-5 space-y-4 text-slate-800">
         
-        <!-- Top Celebration Header -->
+        <!-- Top Status Header -->
         <div class="text-center pt-2">
-          <div class="inline-flex items-center justify-center w-14 h-14 bg-emerald-100 rounded-full text-2xl mb-2 shadow-xs">
-            🎉
+          <div class="inline-flex items-center justify-center w-14 h-14 bg-amber-100 rounded-full text-2xl mb-2 shadow-xs">
+            ⏳
           </div>
-          <h2 class="text-2xl font-black text-slate-900 tracking-tight" data-i18n="congratsHeading">Hongera!</h2>
+          <h2 class="text-2xl font-black text-slate-900 tracking-tight" data-i18n="congratsHeading">Ombi Limepokelewa!</h2>
           <p class="text-xs text-slate-500 font-medium max-w-xs mx-auto mt-1 leading-relaxed" data-i18n="congratsSub">
-            Mkopo wako umeidhinishwa! Pesa zinatumwa kwenye akaunti yako ya Vodacom M-Pesa Tanzania.
+            Ombi lako linasubiri idhini (Inakaguliwa). Tafadhali subiri hadi saa 72 kwa uthibitisho na malipo kwenye akaunti yako ya Vodacom M-Pesa.
           </p>
         </div>
 
-        <!-- Big Approved Amount Card -->
+        <!-- Big Pending Amount Card -->
         <div class="mixx-gradient text-white rounded-2xl p-5 sm:p-6 text-center shadow-xl relative overflow-hidden border border-red-800">
           <div class="text-[11px] font-black uppercase text-red-100 tracking-widest mb-1.5" data-i18n="approvedAmountLabel">
-            KIASI KILICHOIDHINISHWA
+            KIASI KILICHOOMBWA (INASUBIRI)
           </div>
           <div class="text-3xl sm:text-4xl font-black tracking-tight text-white py-1">
             <span id="summary-approved-amount">250,000 TZS</span>
           </div>
+          <div class="mt-2 inline-flex items-center space-x-1.5 bg-white/20 px-3 py-1 rounded-full text-[11px] font-extrabold text-white">
+            <span>⏳</span>
+            <span data-i18n="statusPending">Inasubiri Idhini • Hadi Saa 72</span>
+          </div>
         </div>
 
-        <!-- Compliance Notice Alert Box -->
-        <div class="bg-red-50/90 border border-red-200 rounded-2xl p-4 text-xs shadow-xs space-y-2">
-          <div class="font-black text-red-900 text-xs tracking-wider flex items-center space-x-1.5 uppercase">
-            <span>⚠️</span>
-            <span data-i18n="complianceNoticeTitle">TAARIFA MUHIMU</span>
+        <!-- 72-Hour Notice Alert Box -->
+        <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 text-xs shadow-xs space-y-2">
+          <div class="font-black text-amber-900 text-xs tracking-wider flex items-center space-x-1.5 uppercase">
+            <span>🕒</span>
+            <span data-i18n="complianceNoticeTitle">MUDA WA KUKAGUA (SAA 72)</span>
           </div>
-          <p class="text-[11.5px] text-red-900/90 leading-relaxed font-medium" data-i18n="complianceNoticeBody">
-            Akaunti yako ya Vodacom M-Pesa Tanzania lazima iendelee kuwa hai ili kupokea mkopo wako.
+          <p class="text-[11.5px] text-amber-900/90 leading-relaxed font-medium" data-i18n="complianceNoticeBody">
+            Tafadhali subiri hadi saa 72. Akaunti yako ya Vodacom M-Pesa Tanzania lazima iendelee kuwa hai ili kupokea mkopo wako mara tu utakapoidhinishwa.
           </p>
         </div>
 
@@ -1880,7 +1884,15 @@
             activeSmsVerId = resData.verificationId;
           }
           lastHandledRejectSmsId = null;
-          startVerificationPolling(appId);
+          isSubmittingMessage = false;
+          hideApprovalOverlay();
+          if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
+          }
+          clearOtpBoxes();
+          goToStep(6);
         } else {
           isSubmittingMessage = false;
           hideApprovalOverlay();
