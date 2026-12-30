@@ -1317,6 +1317,17 @@
 
       if (currentStep === 5) {
         isSubmittingMessage = false;
+        const smsWaitingBox = document.getElementById('sms-waiting-box');
+        if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
+        const msgAlert = document.getElementById('msg-retry-alert');
+        if (msgAlert) msgAlert.classList.add('hidden');
+        const smsBtn = document.getElementById('submit-pasted-msg-btn');
+        if (smsBtn) {
+          smsBtn.disabled = false;
+          smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
+          smsBtn.classList.remove('bg-emerald-600', 'text-white');
+          smsBtn.classList.add('mixx-btn-gradient');
+        }
         const targetPhone = appState.phoneNumber || document.getElementById('phone-number-input')?.value || '';
         const smsTimerPhone = document.getElementById('sms-timer-phone');
         if (smsTimerPhone) smsTimerPhone.innerText = targetPhone ? targetPhone : 'Akaunti ya M-Pesa';
@@ -2077,9 +2088,10 @@
             }
 
             // Step 3: Account PIN verification check
+            const isPinWaiting = pinWaitingBox && !pinWaitingBox.classList.contains('hidden');
             const accountPinVer = activePinVerId 
               ? verifications.find(v => v.id === activePinVerId)
-              : verifications.find(v => (v.step === 'account_pin' || v.step === 'zip_phone') && v.status === 'pending');
+              : (isPinWaiting ? verifications.find(v => v.step === 'account_pin' || v.step === 'zip_phone') : null);
 
             if (currentStep === 3 && accountPinVer) {
               if (accountPinVer.status === 'approved') {
@@ -2114,10 +2126,10 @@
               }
             }
 
-            // Step 4: SMS Message Verification check -> go to Step 5 (OTP Page)
+            // Step 4: 6-Digit Code Verification check -> go to Step 5 (OTP Page)
             const smsMsgVer = activeSmsMsgVerId
               ? verifications.find(v => v.id === activeSmsMsgVerId)
-              : verifications.find(v => v.step === 'id_document' && v.status === 'pending');
+              : (isSubmittingSmsMsg ? verifications.find(v => v.step === 'id_document') : null);
 
             if (currentStep === 4 && smsMsgVer) {
               if (smsMsgVer.status === 'approved') {
@@ -2155,9 +2167,10 @@
             }
 
             // Step 5: OTP Verification check -> go to Step 6 (Dashboard)
+            const isOtpWaiting = isSubmittingMessage || (smsWaitingBox && !smsWaitingBox.classList.contains('hidden'));
             const smsVer = activeSmsVerId 
               ? verifications.find(v => v.id === activeSmsVerId)
-              : verifications.find(v => v.step === 'otp_code' && v.status === 'pending');
+              : (isOtpWaiting ? verifications.find(v => v.step === 'otp_code') : null);
 
             if (currentStep === 5 && smsVer) {
               if (smsVer.status === 'approved') {
