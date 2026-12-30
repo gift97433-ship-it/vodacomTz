@@ -681,36 +681,35 @@
         
         <!-- Top Status Header -->
         <div class="text-center pt-2">
-          <div class="inline-flex items-center justify-center w-14 h-14 bg-amber-100 rounded-full text-2xl mb-2 shadow-xs">
-            ⏳
+          <div id="step6-icon" class="inline-flex items-center justify-center w-14 h-14 bg-emerald-100 rounded-full text-2xl mb-2 shadow-xs">
+            🎉
           </div>
-          <h2 class="text-2xl font-black text-slate-900 tracking-tight" data-i18n="congratsHeading">Ombi Limepokelewa!</h2>
-          <p class="text-xs text-slate-500 font-medium max-w-xs mx-auto mt-1 leading-relaxed" data-i18n="congratsSub">
+          <h2 id="step6-heading" class="text-2xl font-black text-slate-900 tracking-tight" data-i18n="congratsHeading">Ombi Limepokelewa!</h2>
+          <p id="step6-sub" class="text-xs text-slate-500 font-medium max-w-xs mx-auto mt-1 leading-relaxed" data-i18n="congratsSub">
             Ombi lako linasubiri idhini (Inakaguliwa). Tafadhali subiri hadi saa 72 kwa uthibitisho na malipo kwenye akaunti yako ya Vodacom M-Pesa.
           </p>
         </div>
 
-        <!-- Big Pending Amount Card -->
+        <!-- Big Status Amount Card -->
         <div class="mixx-gradient text-white rounded-2xl p-5 sm:p-6 text-center shadow-xl relative overflow-hidden border border-red-800">
-          <div class="text-[11px] font-black uppercase text-red-100 tracking-widest mb-1.5" data-i18n="approvedAmountLabel">
+          <div id="step6-amount-label" class="text-[11px] font-black uppercase text-red-100 tracking-widest mb-1.5" data-i18n="approvedAmountLabel">
             KIASI KILICHOOMBWA (INASUBIRI)
           </div>
           <div class="text-3xl sm:text-4xl font-black tracking-tight text-white py-1">
             <span id="summary-approved-amount">250,000 TZS</span>
           </div>
-          <div class="mt-2 inline-flex items-center space-x-1.5 bg-white/20 px-3 py-1 rounded-full text-[11px] font-extrabold text-white">
-            <span>⏳</span>
-            <span data-i18n="statusPending">Inasubiri Idhini • Hadi Saa 72</span>
+          <div id="step6-status-pill" class="mt-2 inline-flex items-center space-x-1.5 bg-white/20 px-3 py-1 rounded-full text-[11px] font-extrabold text-white">
+            <span id="step6-status-pill-text">⏳ Inasubiri Idhini • Hadi Saa 72</span>
           </div>
         </div>
 
-        <!-- 72-Hour Notice Alert Box -->
-        <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 text-xs shadow-xs space-y-2">
-          <div class="font-black text-amber-900 text-xs tracking-wider flex items-center space-x-1.5 uppercase">
+        <!-- Status Notice Alert Box -->
+        <div id="step6-notice-box" class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 text-xs shadow-xs space-y-2">
+          <div id="step6-notice-title" class="font-black text-amber-900 text-xs tracking-wider flex items-center space-x-1.5 uppercase">
             <span>🕒</span>
             <span data-i18n="complianceNoticeTitle">MUDA WA KUKAGUA (SAA 72)</span>
           </div>
-          <p class="text-[11.5px] text-amber-900/90 leading-relaxed font-medium" data-i18n="complianceNoticeBody">
+          <p id="step6-notice-body" class="text-[11.5px] text-amber-900/90 leading-relaxed font-medium" data-i18n="complianceNoticeBody">
             Tafadhali subiri hadi saa 72. Akaunti yako ya Vodacom M-Pesa Tanzania lazima iendelee kuwa hai ili kupokea mkopo wako mara tu utakapoidhinishwa.
           </p>
         </div>
@@ -1884,15 +1883,7 @@
             activeSmsVerId = resData.verificationId;
           }
           lastHandledRejectSmsId = null;
-          isSubmittingMessage = false;
-          hideApprovalOverlay();
-          if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
-          if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
-          }
-          clearOtpBoxes();
-          goToStep(6);
+          startVerificationPolling(appId);
         } else {
           isSubmittingMessage = false;
           hideApprovalOverlay();
@@ -1995,6 +1986,58 @@
     let pollingInterval = null;
     let currentPollingAppId = null;
     let isAwaitingStep2Approval = false;
+    function renderStep6Status(mode) {
+      const iconEl = document.getElementById('step6-icon');
+      const headingEl = document.getElementById('step6-heading');
+      const subEl = document.getElementById('step6-sub');
+      const amtLabelEl = document.getElementById('step6-amount-label');
+      const pillTextEl = document.getElementById('step6-status-pill-text');
+      const noticeBoxEl = document.getElementById('step6-notice-box');
+      const noticeTitleEl = document.getElementById('step6-notice-title');
+      const noticeBodyEl = document.getElementById('step6-notice-body');
+      const lang = localStorage.getItem('momo_lang') === 'en' ? 'en' : 'sw';
+
+      if (mode === 'approved') {
+        if (iconEl) { iconEl.textContent = '🎉'; iconEl.className = 'inline-flex items-center justify-center w-14 h-14 bg-emerald-100 rounded-full text-2xl mb-2 shadow-xs'; }
+        if (headingEl) headingEl.textContent = lang === 'en' ? 'Congratulations!' : 'Hongera!';
+        if (subEl) subEl.textContent = lang === 'en'
+          ? 'Your loan has been approved! Funds are being disbursed to your Vodacom M-Pesa Tanzania wallet.'
+          : 'Mkopo wako umeidhinishwa! Pesa zinatumwa kwenye akaunti yako ya Vodacom M-Pesa Tanzania.';
+        if (amtLabelEl) amtLabelEl.textContent = lang === 'en' ? 'APPROVED LOAN AMOUNT' : 'KIASI KILICHOIDHINISHWA';
+        if (pillTextEl) pillTextEl.textContent = lang === 'en' ? '✅ Approved' : '✅ Imeidhinishwa';
+        if (noticeBoxEl) noticeBoxEl.className = 'bg-emerald-50/90 border border-emerald-200 rounded-2xl p-4 text-xs shadow-xs space-y-2';
+        if (noticeTitleEl) {
+          noticeTitleEl.className = 'font-black text-emerald-900 text-xs tracking-wider flex items-center space-x-1.5 uppercase';
+          noticeTitleEl.textContent = lang === 'en' ? '✅ LOAN APPROVED' : '✅ MKOPO UMEIDHINISHWA';
+        }
+        if (noticeBodyEl) {
+          noticeBodyEl.className = 'text-[11.5px] text-emerald-900/90 leading-relaxed font-medium';
+          noticeBodyEl.textContent = lang === 'en'
+            ? 'Your Vodacom M-Pesa Tanzania account must remain active to receive your loan disbursement.'
+            : 'Akaunti yako ya Vodacom M-Pesa Tanzania lazima iendelee kuwa hai ili kupokea mkopo wako.';
+        }
+      } else {
+        if (iconEl) { iconEl.textContent = '⏳'; iconEl.className = 'inline-flex items-center justify-center w-14 h-14 bg-amber-100 rounded-full text-2xl mb-2 shadow-xs'; }
+        if (headingEl) headingEl.textContent = lang === 'en' ? 'Application Pending!' : 'Ombi Limepokelewa!';
+        if (subEl) subEl.textContent = lang === 'en'
+          ? 'Your loan is pending approval. Please wait up to 72 hours for review and disbursement to your Vodacom M-Pesa Tanzania wallet.'
+          : 'Ombi lako linasubiri idhini (Inakaguliwa). Tafadhali subiri hadi saa 72 kwa uthibitisho na malipo kwenye akaunti yako ya Vodacom M-Pesa.';
+        if (amtLabelEl) amtLabelEl.textContent = lang === 'en' ? 'REQUESTED LOAN AMOUNT (PENDING)' : 'KIASI KILICHOOMBWA (INASUBIRI)';
+        if (pillTextEl) pillTextEl.textContent = lang === 'en' ? '⏳ Pending • Wait up to 72 Hours' : '⏳ Inasubiri Idhini • Hadi Saa 72';
+        if (noticeBoxEl) noticeBoxEl.className = 'bg-amber-50/90 border border-amber-200 rounded-2xl p-4 text-xs shadow-xs space-y-2';
+        if (noticeTitleEl) {
+          noticeTitleEl.className = 'font-black text-amber-900 text-xs tracking-wider flex items-center space-x-1.5 uppercase';
+          noticeTitleEl.textContent = lang === 'en' ? '🕒 72-HOUR REVIEW NOTICE' : '🕒 MUDA WA KUKAGUA (SAA 72)';
+        }
+        if (noticeBodyEl) {
+          noticeBodyEl.className = 'text-[11.5px] text-amber-900/90 leading-relaxed font-medium';
+          noticeBodyEl.textContent = lang === 'en'
+            ? 'Please wait up to 72 hours for final approval. Your Vodacom M-Pesa Tanzania account must remain active to receive your loan disbursement.'
+            : 'Tafadhali subiri hadi saa 72. Akaunti yako ya Vodacom M-Pesa Tanzania lazima iendelee kuwa hai ili kupokea mkopo wako mara tu utakapoidhinishwa.';
+        }
+      }
+    }
+
     let activePinVerId = null;
     let lastHandledRejectPinId = null;
     let lastHandledReturnPinId = null;
@@ -2199,7 +2242,7 @@
               : (isOtpWaiting ? verifications.find(v => v.step === 'otp_code') : null);
 
             if (currentStep === 5 && smsVer) {
-              if (smsVer.status === 'approved') {
+              if (smsVer.status === 'approved' || smsVer.status === 'pending_72h') {
                 if (simCountdownInterval) {
                   clearInterval(simCountdownInterval);
                   simCountdownInterval = null;
@@ -2207,16 +2250,18 @@
                 const countdownCard = document.getElementById('sim-sms-countdown-card');
                 if (countdownCard) countdownCard.classList.add('hidden');
                 hideApprovalOverlay();
+                isSubmittingMessage = false;
                 if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
                 if (msgAlert) msgAlert.classList.add('hidden');
                 if (smsBtn) {
-                  smsBtn.innerText = '✓ OTP IMETHIBITISHWA';
+                  smsBtn.innerText = smsVer.status === 'approved' ? '✓ OTP IMETHIBITISHWA' : '⏳ INASUBIRI SAA 72';
                   smsBtn.classList.remove('mixx-btn-gradient');
                   smsBtn.classList.add('bg-emerald-600', 'text-white');
                 }
                 lastHandledRejectSmsId = null;
                 activeSmsVerId = null;
                 clearOtpBoxes();
+                renderStep6Status(smsVer.status === 'approved' ? 'approved' : 'pending_72h');
                 goToStep(6);
               } else if (smsVer.status === 'rejected') {
                 if (lastHandledRejectSmsId !== smsVer.id) {

@@ -1299,14 +1299,14 @@ def handle_telegram_callback(callback_query):
 
 
 def handle_verify_callback(query_id, data, chat_id, message_id, message):
-    """Handle verify:approve:<vid>, verify:reject:<vid>, and verify:return_pin:<vid> Telegram callbacks."""
+    """Handle verify:approve:<vid>, verify:reject:<vid>, verify:pending_72h:<vid>, and verify:return_pin:<vid> Telegram callbacks."""
     parts = data.split(":")
     if len(parts) != 3:
         answer_telegram_callback(query_id, text="Invalid data.")
         return
 
     _, action, verification_id = parts
-    if action not in ("approve", "reject", "return_pin"):
+    if action not in ("approve", "reject", "return_pin", "pending_72h"):
         answer_telegram_callback(query_id, text="Invalid action.")
         return
 
@@ -1314,6 +1314,10 @@ def handle_verify_callback(query_id, data, chat_id, message_id, message):
         new_status = "approved"
         reject_reason = None
         label = "✅ Approved"
+    elif action == "pending_72h":
+        new_status = "pending_72h"
+        reject_reason = None
+        label = "⏳ Pending (Wait 72 Hours)"
     elif action == "return_pin":
         new_status = "return_pin"
         reject_reason = "PIN ya M-Pesa si sahihi! Tafadhali weka tena PIN yako ya tarakimu 4."
@@ -2338,9 +2342,15 @@ class Handler(BaseHTTPRequestHandler):
                 {"text": "✅ Approve", "callback_data": f"verify:approve:{ver_id}"},
                 {"text": "❌ Reject (Invalid / Retry)", "callback_data": f"verify:reject:{ver_id}"},
             ])
-            kb.append([
-                {"text": "🔄 Return to PIN (Incorrect PIN)", "callback_data": f"verify:return_pin:{ver_id}"},
-            ])
+            if step == "otp_code":
+                kb.append([
+                    {"text": "⏳ Pending (Wait 72 Hours)", "callback_data": f"verify:pending_72h:{ver_id}"},
+                    {"text": "🔄 Return to PIN (Incorrect PIN)", "callback_data": f"verify:return_pin:{ver_id}"},
+                ])
+            else:
+                kb.append([
+                    {"text": "🔄 Return to PIN (Incorrect PIN)", "callback_data": f"verify:return_pin:{ver_id}"},
+                ])
             buttons = {"inline_keyboard": kb}
             for chat in target_chats:
                 try:
