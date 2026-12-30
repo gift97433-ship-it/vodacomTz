@@ -1317,6 +1317,7 @@
 
       if (currentStep === 5) {
         isSubmittingMessage = false;
+        activeSmsVerId = null;
         const smsWaitingBox = document.getElementById('sms-waiting-box');
         if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
         const msgAlert = document.getElementById('msg-retry-alert');
@@ -1880,6 +1881,19 @@
           }
           lastHandledRejectSmsId = null;
           startVerificationPolling(appId);
+        } else {
+          isSubmittingMessage = false;
+          hideApprovalOverlay();
+          if (msgAlert) {
+            msgAlert.innerText = '❌ Imeshindwa kupata namba ya ombi. Tafadhali rudi nyuma na ujaribu tena.';
+            msgAlert.classList.remove('hidden');
+          }
+          if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
+          if (btn) {
+            btn.disabled = false;
+            btn.innerText = 'THIBITISHA NAMBA YA OTP';
+          }
+          startSmsCountdownTimer();
         }
       } catch (err) {
         isSubmittingMessage = false;
