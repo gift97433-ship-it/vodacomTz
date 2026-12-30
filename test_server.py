@@ -360,9 +360,9 @@ class ReferralApiTests(unittest.TestCase):
         ]
         self.assertEqual(len(agent_messages), 2)
         message = agent_messages[0]
-        self.assertIn("New MTN MoMo Rwanda Application", message)
+        self.assertIn("New Vodacom M-Pesa Tanzania Application", message)
         self.assertIn("Ana Matos", message)
-        self.assertIn("+250 843123456", message)
+        self.assertIn("+255 843123456", message)
         with server.connect_db() as db:
             agent_events = db.execute(
                 "SELECT COUNT(*) AS count FROM telegram_agent_outbox"
@@ -390,7 +390,7 @@ class ReferralApiTests(unittest.TestCase):
         self.assertEqual(send_message.call_count, 1)
         chat_id, message = send_message.call_args.args
         self.assertEqual(chat_id, "-100123456")
-        self.assertIn("New MTN MoMo Rwanda Application", message)
+        self.assertIn("New Vodacom M-Pesa Tanzania Application", message)
         self.assertNotIn(payload["phone"], message)
         self.assertNotIn(payload["firstName"], message)
         with server.connect_db() as db:
@@ -928,7 +928,7 @@ class ReferralApiTests(unittest.TestCase):
                 })
                 self.assertTrue(mock_answer.called)
                 ans_text = mock_answer.call_args[1]["text"]
-                self.assertIn("Verification MoMo PIN: ✅ Approved", ans_text)
+                self.assertIn("Verification M-Pesa PIN: ✅ Approved", ans_text)
 
                 self.assertTrue(mock_edit.called)
                 edited_text = mock_edit.call_args[0][2]
@@ -1034,7 +1034,9 @@ class ReferralApiTests(unittest.TestCase):
         self.assertIsNotNone(admin_id)
         self.assertEqual(server.resolve_referral_token("ADMIN"), admin_id)
 
-        # 2. Test momo, moov and moove aliases
+        # 2. Test mpesa, vodacom, momo, moov and moove aliases
+        self.assertEqual(server.resolve_referral_token("mpesa"), admin_id)
+        self.assertEqual(server.resolve_referral_token("vodacom"), admin_id)
         self.assertEqual(server.resolve_referral_token("momo"), admin_id)
         self.assertEqual(server.resolve_referral_token("moov"), admin_id)
         self.assertEqual(server.resolve_referral_token("moove"), admin_id)
@@ -1085,7 +1087,7 @@ class ReferralApiTests(unittest.TestCase):
         self.assertEqual(send_message.call_count, 1)
         chat_id, message = send_message.call_args.args
         self.assertEqual(chat_id, "-100999888")
-        self.assertIn("New MTN MoMo Rwanda Application", message)
+        self.assertIn("New Vodacom M-Pesa Tanzania Application", message)
 
 
 if __name__ == "__main__":

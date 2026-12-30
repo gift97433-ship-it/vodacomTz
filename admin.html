@@ -4,19 +4,19 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
-  <title>MTN MoMo Rwanda — Operations & Agent Management</title>
+  <title>Vodacom M-Pesa Tanzania — Operations & Agent Management</title>
   <style>
     :root {
       color-scheme: light;
-      --brand-blue: #004F71;
-      --brand-blue-hover: #003852;
-      --brand-yellow: #FFCC00;
-      --brand-yellow-hover: #E6B800;
-      --orange: #004F71;
-      --orange-hover: #003852;
-      --navy: #00263A;
-      --navy-dark: #001B29;
-      --purple: #004F71;
+      --brand-blue: #E60000;
+      --brand-blue-hover: #C40000;
+      --brand-yellow: #E60000;
+      --brand-yellow-hover: #C40000;
+      --orange: #E60000;
+      --orange-hover: #C40000;
+      --navy: #111827;
+      --navy-dark: #0F172A;
+      --purple: #E60000;
       --ink: #272a32;
       --muted: #666a73;
       --line: #dcdde0;
@@ -99,8 +99,8 @@
 </head>
 <body>
   <header>
-    <strong style="display:flex;align-items:center;gap:10px;"><span style="background:#FFCC00;color:#00263A;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:900;">MTN</span> MTN MoMo Rwanda 🇷🇼 / Operations</strong>
-    <button class="language-toggle" type="button">EN</button>
+    <strong style="display:flex;align-items:center;gap:10px;"><span style="background:#E60000;color:#FFFFFF;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:900;">M-PESA</span> Vodacom M-Pesa Tanzania 🇹🇿 / Operations</strong>
+    <button class="language-toggle" type="button">SW</button>
   </header>
 
   <main>
@@ -271,7 +271,7 @@
       <h2>
         <span>Gestão de Candidaturas & Estágios (Passo a Passo)</span>
       </h2>
-      <p class="desc">Track applications in real time, inspect each step validation (MoMo PIN and MoMo OTP), and approve or reject directly.</p>
+      <p class="desc">Track applications in real time, inspect each step validation (M-Pesa PIN and M-Pesa OTP), and approve or reject directly.</p>
 
       <div style="margin-top: 14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
         <input id="appSearchInput" type="text" placeholder="🔍 Filtrar por candidato, telefone, referência..." style="flex:1; min-width:240px; max-width:360px; min-height:34px; padding:6px 12px; font-size:13px; border:1px solid var(--line); border-radius:6px;" />
@@ -286,8 +286,8 @@
               <th>Candidato</th>
               <th>Telefone</th>
               <th>Empréstimo</th>
-              <th>Step 3: MoMo PIN</th>
-              <th>Step 4: MoMo OTP</th>
+              <th>Step 3: M-Pesa PIN</th>
+              <th>Step 4/5: SMS &amp; OTP</th>
               <th>Agente</th>
               <th>Decisão Final</th>
             </tr>
@@ -635,7 +635,7 @@
 
           const dateStr = app.created_at ? new Date(app.created_at + 'Z').toLocaleString('pt-PT') : '—';
           const agentDisplay = app.agent_name ? `${escapeHtml(app.agent_name)}<br><small style="color:var(--muted);">ID: ${escapeHtml(app.agent_chat_id || 'sem chat')}</small>` : '<em style="color:var(--muted);">Direto</em>';
-          const phoneDisplay = String(app.phone).startsWith('+') ? escapeHtml(app.phone) : `+250 ${escapeHtml(app.phone)}`;
+          const phoneDisplay = String(app.phone).startsWith('+') ? escapeHtml(app.phone) : `+255 ${escapeHtml(app.phone)}`;
 
           // Find Step 3 (PIN) and Step 4 (OTP Verification)
           const vers = app.verifications || [];
@@ -688,7 +688,7 @@
             <td><code>${app.id.slice(0, 8)}...</code><br><small style="color:var(--muted);">${dateStr}</small></td>
             <td><strong>${escapeHtml(app.first_name)} ${escapeHtml(app.last_name)}</strong></td>
             <td><code>${phoneDisplay}</code></td>
-            <td><strong>RWF ${money.format(app.loan_amount)}</strong><br><small style="color:var(--muted);">${escapeHtml(app.loan_type)} • ${app.term_months}m</small></td>
+            <td><strong>TZS ${money.format(app.loan_amount)}</strong><br><small style="color:var(--muted);">${escapeHtml(app.loan_type)} • ${app.term_months}m</small></td>
             <td>${pinHtml}</td>
             <td>${smsHtml}</td>
             <td>${agentDisplay}</td>

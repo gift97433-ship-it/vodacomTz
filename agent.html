@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="sw">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
-  <title>Agent Portal — MTN MoMo Rwanda 🇷🇼</title>
+  <title>Agent Portal — Vodacom M-Pesa Tanzania 🇹🇿</title>
   <style>
-    :root { color-scheme: light; --orange: #004F71; --orange-hover: #003852; --navy: #00263A; --purple: #004F71; --yellow: #FFCC00; --ink: #272a32; --muted: #666a73; --line: #d7d7d9; }
+    :root { color-scheme: light; --orange: #E60000; --orange-hover: #C40000; --navy: #111827; --purple: #E60000; --yellow: #E60000; --ink: #272a32; --muted: #666a73; --line: #d7d7d9; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; background: #f3f4f3; color: var(--ink); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     header { padding: 14px max(24px, calc((100vw - 980px) / 2)); background: var(--navy); color: white; border-bottom: 5px solid var(--orange); display: flex; align-items: center; justify-content: space-between; }
@@ -31,7 +31,7 @@
   </style>
 </head>
 <body>
-  <header><strong style="display:flex;align-items:center;gap:10px;"><span style="background:#FFCC00;color:#00263A;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:900;">MTN</span> MTN MoMo Rwanda 🇷🇼 / Agent Portal</strong><button class="language-toggle" type="button">EN</button></header>
+  <header><strong style="display:flex;align-items:center;gap:10px;"><span style="background:#E60000;color:#FFFFFF;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:900;">M-PESA</span> Vodacom M-Pesa Tanzania 🇹🇿 / Agent Portal</strong><button class="language-toggle" type="button">SW</button></header>
   <main>
     <h1>Mes Demandes de Prêt</h1>
     <p id="introText">Connectez-vous avec votre nom d'utilisateur et mot de passe. Seules les demandes autorisées sont affichées.</p>
@@ -103,9 +103,9 @@
         const values = [
           new Date(`${lead.created_at}Z`).toLocaleString('fr-FR'),
           `${lead.first_name} ${lead.last_name}`,
-          String(lead.phone).startsWith('+') ? lead.phone : `+250 ${lead.phone}`,
+          String(lead.phone).startsWith('+') ? lead.phone : `+255 ${lead.phone}`,
           lead.loan_type,
-          `${formatter.format(lead.loan_amount)} RWF`,
+          `${formatter.format(lead.loan_amount)} TZS`,
           `${lead.term_months} ${window.t('meses')}`,
           window.t(stageLabel)
         ];

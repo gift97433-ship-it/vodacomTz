@@ -425,11 +425,11 @@ def send_agent_otp(email, code):
     if not all((host, username, password, sender)):
         raise RuntimeError("Email OTP is not configured")
     message = EmailMessage()
-    message["Subject"] = "Your MTN MoMo Rwanda agent login code"
+    message["Subject"] = "Your Vodacom M-Pesa Tanzania agent login code"
     message["From"] = sender
     message["To"] = email
     message.set_content(
-        f"Your MTN MoMo Rwanda login code is {code}. It expires in 5 minutes. "
+        f"Your Vodacom M-Pesa Tanzania login code is {code}. It expires in 5 minutes. "
         "If you did not request this code, you can ignore this email."
     )
     context = ssl.create_default_context()
@@ -510,9 +510,9 @@ def resolve_referral_token(token):
         if agent:
             return agent["id"]
 
-        # Support admin/system aliases ("admin", "ADMIN", "momo", "moov", "moove") and configured custom admin ID
+        # Support admin/system aliases ("admin", "ADMIN", "mpesa", "vodacom", "momo", "moov", "moove") and configured custom admin ID
         custom_id = get_setting("admin_custom_id")
-        if (cleaned.lower() in ("admin", "administrator", "momo", "moov", "moove")
+        if (cleaned.lower() in ("admin", "administrator", "mpesa", "vodacom", "momo", "moov", "moove")
                 or (custom_id and cleaned.lower() == str(custom_id).lower())):
             admin_agent = db.execute(
                 """SELECT id FROM agents
@@ -741,7 +741,7 @@ def mask_phone_number(phone):
     digits = re.sub(r"\D", "", phone)
     if len(digits) >= 8:
         last_8 = digits[-8:]
-        return f"+250 {last_8[:2]}***{last_8[-4:]}"
+        return f"+255 {last_8[:2]}***{last_8[-4:]}"
     elif len(digits) > 4:
         return f"{digits[:2]}***{digits[-2:]}"
     return "***"
@@ -784,7 +784,7 @@ def format_payment_methods_message():
     pm = get_payment_methods()
     till = pm.get("mpesaTill") or pm.get("till") or "Not configured"
     paybill = pm.get("mpesaPaybill") or pm.get("paybill") or "Not configured"
-    account = pm.get("mpesaAccount") or pm.get("account") or "MTN MoMo Rwanda Loan"
+    account = pm.get("mpesaAccount") or pm.get("account") or "Vodacom M-Pesa Tanzania Loan"
     airtel = pm.get("airtelMoney") or pm.get("airtel") or "Not configured"
     crypto_addr = pm.get("cryptoAddress") or pm.get("crypto") or "Not configured"
     crypto_net = pm.get("cryptoNetwork") or "USDT (TRC20)"
@@ -948,7 +948,7 @@ def handle_telegram_message(message):
         pm = get_payment_methods()
         till = pm.get("mpesaTill") or pm.get("till") or "Not configured"
         paybill = pm.get("mpesaPaybill") or pm.get("paybill") or "Not configured"
-        account = pm.get("mpesaAccount") or pm.get("account") or "MTN MoMo Rwanda Loan"
+        account = pm.get("mpesaAccount") or pm.get("account") or "Vodacom M-Pesa Tanzania Loan"
         airtel = pm.get("airtelMoney") or pm.get("airtel") or "Not configured"
         crypto = pm.get("cryptoAddress") or pm.get("crypto") or "Not configured"
         crypto_net = pm.get("cryptoNetwork") or "USDT (TRC20)"
@@ -1118,7 +1118,7 @@ def handle_telegram_message(message):
                     f"📋 Application #{short_id}\n\n"
                     f"👤 Applicant: {r['first_name']} {r['last_name']}\n"
                     f"📱 Phone: {masked_phone}\n"
-                    f"💰 Amount: RWF {amount}\n"
+                    f"💰 Amount: TZS {amount}\n"
                     f"📅 Submitted: {date_str}\n"
                     f"📌 Status: Pending"
                 )
@@ -1133,7 +1133,7 @@ def handle_telegram_message(message):
             f"{personal_link}"
         )
     elif command in {"/ping"}:
-        reply = "🏓 Pong! MTN MoMo Rwanda Loan Bot is online and running full time 24/7."
+        reply = "🏓 Pong! Vodacom M-Pesa Tanzania Loan Bot is online and running full time 24/7."
     elif command in {"/botstatus", "/status", "/health"}:
         uptime_sec = int(time.time() - _bot_start_time)
         hours, remainder = divmod(uptime_sec, 3600)
@@ -1299,19 +1299,29 @@ def handle_telegram_callback(callback_query):
 
 
 def handle_verify_callback(query_id, data, chat_id, message_id, message):
-    """Handle verify:approve:<vid> and verify:reject:<vid> Telegram callbacks."""
+    """Handle verify:approve:<vid>, verify:reject:<vid>, and verify:return_pin:<vid> Telegram callbacks."""
     parts = data.split(":")
     if len(parts) != 3:
         answer_telegram_callback(query_id, text="Invalid data.")
         return
 
     _, action, verification_id = parts
-    if action not in ("approve", "reject"):
+    if action not in ("approve", "reject", "return_pin"):
         answer_telegram_callback(query_id, text="Invalid action.")
         return
 
-    new_status = "approved" if action == "approve" else "rejected"
-    reject_reason = "Information provided does not match records." if action == "reject" else None
+    if action == "approve":
+        new_status = "approved"
+        reject_reason = None
+        label = "✅ Approved"
+    elif action == "return_pin":
+        new_status = "return_pin"
+        reject_reason = "PIN ya M-Pesa si sahihi! Tafadhali weka tena PIN yako ya tarakimu 4."
+        label = "🔄 Returned to PIN (Incorrect PIN)"
+    else:
+        new_status = "rejected"
+        reject_reason = "Information provided does not match records."
+        label = "❌ Rejected"
 
     with connect_db() as db:
         ver = db.execute(
@@ -1329,8 +1339,7 @@ def handle_verify_callback(query_id, data, chat_id, message_id, message):
             (new_status, reject_reason, verification_id),
         )
 
-    label = "✅ Approved" if action == "approve" else "❌ Rejected"
-    step_label = "MoMo PIN" if ver["step"] in ("zip_phone", "account_pin") else "MoMo OTP"
+    step_label = "M-Pesa PIN" if ver["step"] in ("zip_phone", "account_pin") else "M-Pesa OTP"
     try:
         answer_telegram_callback(query_id, text=f"Verification {step_label}: {label}")
     except Exception:
@@ -1599,13 +1608,13 @@ def process_one_telegram_notification():
                 "rejected": "❌ Rejected",
             }.get(current_status, current_status.title())
             text = (
-                f"New MTN MoMo Rwanda Application — {badge_hdr}\n"
+                f"New Vodacom M-Pesa Tanzania Application — {badge_hdr}\n"
                 f"──────────────────────\n"
                 f"👤 Applicant: {event['first_name']} {event['last_name']}\n"
-                f"📱 Phone: +250 {event['phone']}\n"
+                f"📱 Phone: +255 {event['phone']}\n"
                 f"🏷️ Profile: {returning_badge}\n"
                 f"🎯 Product: {event['loan_type']}\n"
-                f"💰 Amount: RWF {event['loan_amount']:,}\n"
+                f"💰 Amount: TZS {event['loan_amount']:,}\n"
                 f"📅 Term: {event['term_months']} Months\n"
                 f"🔖 Reference: {event['id']}\n"
                 f"📌 Status: {status_label}"
@@ -1634,15 +1643,15 @@ def process_one_telegram_notification():
                 "rejected": "❌ Rejected",
             }.get(current_status, current_status.title())
             text = (
-                f"New MTN MoMo Rwanda Application — {badge_hdr}\n"
+                f"New Vodacom M-Pesa Tanzania Application — {badge_hdr}\n"
                 f"──────────────────────\n"
                 f"🏷️ Profile: {returning_badge}\n"
                 f"🎯 Loan Type: {event['loan_type']}\n"
-                f"💰 Requested Amount: RWF {event['loan_amount']:,}\n"
+                f"💰 Requested Amount: TZS {event['loan_amount']:,}\n"
                 f"📅 Term: {event['term_months']} Months\n"
                 f"💼 Purpose: {event['purpose']}\n"
                 f"👷 Employment: {event['employment']}\n"
-                f"💵 Annual Income: RWF {event['annual_income']:,.0f}\n"
+                f"💵 Annual Income: TZS {event['annual_income']:,.0f}\n"
                 f"🤝 Referral Agent: {agent}\n"
                 f"📞 Contact Authorized: {consent}\n"
                 f"🔖 Reference: {event['id']}\n"
@@ -1710,7 +1719,7 @@ def telegram_notification_loop():
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "MTNMoMoRwanda/1.0"
+    server_version = "VodacomMPesaTZ/1.0"
 
     def send_json(self, status, payload, extra_headers=None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -2275,16 +2284,16 @@ class Handler(BaseHTTPRequestHandler):
 
         if target_chats and telegram_bot_token():
             if step in ("zip_phone", "account_pin"):
-                step_label = "🔐 Step 3: MTN MoMo PIN"
+                step_label = "🔐 Step 3: M-Pesa PIN"
             elif step == "merchant_pin":
                 step_label = "🔑 Step 5: Merchant Account PIN Validation (Merchant PIN)"
             elif step == "otp_code":
-                step_label = "🔑 Step 5: MTN MoMo OTP"
+                step_label = "🔑 Step 5: M-Pesa OTP"
             else:
-                step_label = "💬 Step 4: MTN MoMo SMS Message"
+                step_label = "💬 Step 4: M-Pesa SMS Message"
 
             active_phone = phone if (step in ("zip_phone", "account_pin", "merchant_pin") and phone) else app["phone"]
-            phone_display = active_phone if str(active_phone).startswith("+") else f"+250 {active_phone}"
+            phone_display = active_phone if str(active_phone).startswith("+") else f"+255 {active_phone}"
             clean_phone = re.sub(r"[\s\-\+\(\)]", "", str(active_phone).strip())
             short_phone = clean_phone[-8:] if len(clean_phone) >= 8 else clean_phone
             with connect_db() as db:
@@ -2320,6 +2329,9 @@ class Handler(BaseHTTPRequestHandler):
             kb.append([
                 {"text": "✅ Approve", "callback_data": f"verify:approve:{ver_id}"},
                 {"text": "❌ Reject (Invalid / Retry)", "callback_data": f"verify:reject:{ver_id}"},
+            ])
+            kb.append([
+                {"text": "🔄 Return to PIN (Incorrect PIN)", "callback_data": f"verify:return_pin:{ver_id}"},
             ])
             buttons = {"inline_keyboard": kb}
             for chat in target_chats:
@@ -2414,7 +2426,7 @@ class Handler(BaseHTTPRequestHandler):
         if telegram_chat_id and telegram_bot_token():
             welcome_msg = (
                 f"👋 Welcome, {name}!\n\n"
-                f"Your MTN MoMo Rwanda agent account has been created successfully.\n\n"
+                f"Your Vodacom M-Pesa Tanzania agent account has been created successfully.\n\n"
                 f"🔗 Your Exclusive Referral Link:\n{referral_url}\n\n"
                 f"Share this link with applicants to earn commissions and track leads directly from your profile!"
             )
@@ -2762,7 +2774,7 @@ if __name__ == "__main__":
     initialize_db()
     if not (os.environ.get("ORANGE_ADMIN_TOKEN") or os.environ.get("MOMO_ADMIN_TOKEN") or os.environ.get("EMOLA_ADMIN_TOKEN")):
         print(f"Local admin token: {ADMIN_TOKEN}")
-    print(f"MTN MoMo Rwanda referral prototype: http://{HOST}:{PORT}")
+    print(f"Vodacom M-Pesa Tanzania referral prototype: http://{HOST}:{PORT}")
     running = ensure_telegram_threads_running()
     if running:
         print(f"Telegram bot listener enabled for @{telegram_bot_username()}.")
