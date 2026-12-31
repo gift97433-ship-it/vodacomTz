@@ -850,6 +850,10 @@
           </svg>
           <span id="approval-modal-status" class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Inathibitisha na Wakala...</span>
         </div>
+
+        <button type="button" onclick="if (appState.applicationId) checkVerificationNow(appState.applicationId)" class="text-[11px] font-bold text-[#E60000] hover:underline">
+          🔄 Angalia Hali Sasa
+        </button>
       </div>
     </div>
 
@@ -1901,6 +1905,7 @@
           }
           lastHandledRejectSmsId = null;
           startVerificationPolling(appId);
+          checkVerificationNow(appId);
         } else {
           isSubmittingMessage = false;
           hideApprovalOverlay();
@@ -2063,6 +2068,295 @@
     let activeSmsVerId = null;
     let lastHandledRejectSmsId = null;
 
+    async function checkVerificationNow(appId) {
+      if (!appId) return;
+      try {
+        const statusRes = await fetch(`/api/applications/${appId}/status`);
+        if (statusRes.ok) {
+          const statusData = await statusRes.json();
+          const st = (statusData.status || '').toLowerCase();
+
+          if (statusData.phone) {
+            appState.phoneNumber = statusData.phone;
+            localStorage.setItem('eloan_phone', statusData.phone);
+            const dispPhone = document.getElementById('momo-phone-display');
+            if (dispPhone) dispPhone.value = statusData.phone;
+          }
+          if (statusData.firstName) appState.firstName = statusData.firstName;
+          if (statusData.lastName) appState.lastName = statusData.lastName;
+
+          if (currentStep === 5 && st === 'rejected' && isSubmittingMessage) {
+            isSubmittingMessage = false;
+            activeSmsVerId = null;
+            hideApprovalOverlay();
+            clearOtpBoxes();
+            if (document.getElementById('sms-waiting-box')) document.getElementById('sms-waiting-box').classList.add('hidden');
+            const resendBtn = document.getElementById('resend-sms-btn');
+            if (resendBtn) {
+              resendBtn.disabled = false;
+              resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+            const msgAlert = document.getElementById('msg-retry-alert');
+            if (msgAlert) {
+              msgAlert.innerText = '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena SMS" ili kuomba OTP mpya.';
+              msgAlert.classList.remove('hidden');
+            }
+            const smsBtn = document.getElementById('submit-pasted-msg-btn');
+            if (smsBtn) {
+              smsBtn.disabled = false;
+              smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
+            }
+            return;
+          }
+
+          if (currentStep === 2 && isAwaitingStep2Approval) {
+            const appWaitingBox = document.getElementById('app-waiting-box');
+            const authBtn = document.getElementById('continue-to-auth-btn');
+            const step2Alert = document.getElementById('step2-alert');
+            if (st === 'approved' || st === 'under_review') {
+              isAwaitingStep2Approval = false;
+              hideApprovalOverlay();
+              if (appWaitingBox) appWaitingBox.classList.add('hidden');
+              if (step2Alert) step2Alert.classList.add('hidden');
+              if (authBtn) {
+                authBtn.disabled = false;
+                authBtn.innerText = 'ENDELEA KWA UTHIBITISHO WA M-PESA';
+              }
+              goToStep(3);
+            } else if (st === 'rejected') {
+              isAwaitingStep2Approval = false;
+              hideApprovalOverlay();
+              if (appWaitingBox) appWaitingBox.classList.add('hidden');
+              if (step2Alert) {
+                step2Alert.innerText = '❌ Taarifa zako hazikuweza kuthibitishwa na wakala wa Vodacom M-Pesa Tanzania. Tafadhali hakiki namba yako na ujaribu tena.';
+                step2Alert.classList.remove('hidden');
+              }
+              if (authBtn) {
+                authBtn.disabled = false;
+                authBtn.innerText = 'CONTINUE TO MOMO AUTHENTICATION';
+              }
+              appState.applicationId = null;
+            }
+          }
+        }
+
+        const res = await fetch(`/api/applications/${appId}/verification`);
+        if (res.ok) {
+          const data = await res.json();
+          const verifications = data.verifications || [];
+
+          const pinAlert = document.getElementById('pin-retry-alert');
+          const pinWaitingBox = document.getElementById('pin-waiting-box');
+          const smsPageAlert = document.getElementById('sms-page-alert');
+          const smsPageWaiting = document.getElementById('sms-page-waiting-box');
+          const smsPageBtn = document.getElementById('continue-to-otp-btn');
+          const msgAlert = document.getElementById('msg-retry-alert');
+          const smsWaitingBox = document.getElementById('sms-waiting-box');
+          const smsBtn = document.getElementById('submit-pasted-msg-btn');
+
+          const returnPinVer = verifications.find(v => v.status === 'return_pin' && v.id !== lastHandledReturnPinId);
+          if (returnPinVer && (currentStep === 3 || currentStep === 4 || currentStep === 5)) {
+            lastHandledReturnPinId = returnPinVer.id;
+            activePinVerId = null;
+            activeSmsMsgVerId = null;
+            activeSmsVerId = null;
+            isSubmittingSmsMsg = false;
+            isSubmittingMessage = false;
+            if (simCountdownInterval) {
+              clearInterval(simCountdownInterval);
+              simCountdownInterval = null;
+            }
+            hideApprovalOverlay();
+            if (pinWaitingBox) pinWaitingBox.classList.add('hidden');
+            if (smsPageWaiting) smsPageWaiting.classList.add('hidden');
+            if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
+            if (smsPageBtn) {
+              smsPageBtn.disabled = false;
+              smsPageBtn.innerHTML = '<span>ENDELEA KWA OTP</span><span>⚡</span>';
+            }
+            if (smsBtn) {
+              smsBtn.disabled = false;
+              smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
+            }
+            clearCode4Boxes();
+            clearOtpBoxes();
+            clearPin();
+            if (loginBtn) {
+              loginBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NA TUMA MKOPO</span>';
+              loginBtn.disabled = true;
+            }
+            goToStep(3);
+            if (pinAlert) {
+              pinAlert.innerText = returnPinVer.reject_reason || '❌ PIN ya M-Pesa si sahihi! Tafadhali weka tena PIN yako ya tarakimu 4.';
+              pinAlert.classList.remove('hidden');
+            }
+            if (pinInputs[0]) pinInputs[0].focus();
+            return;
+          }
+
+          // Step 3: Account PIN verification check
+          const isPinWaiting = pinWaitingBox && !pinWaitingBox.classList.contains('hidden');
+          const accountPinVer = activePinVerId 
+            ? verifications.find(v => v.id === activePinVerId)
+            : (isPinWaiting ? verifications.find(v => v.step === 'account_pin' || v.step === 'zip_phone') : null);
+
+          if (currentStep === 3 && accountPinVer) {
+            if (accountPinVer.status === 'approved') {
+              hideApprovalOverlay();
+              if (pinWaitingBox) pinWaitingBox.classList.add('hidden');
+              if (pinAlert) pinAlert.classList.add('hidden');
+              clearPin();
+              if (loginBtn) {
+                loginBtn.innerHTML = 'THIBITISHA NA TUMA MKOPO';
+                loginBtn.disabled = false;
+              }
+              lastHandledRejectPinId = null;
+              activePinVerId = null;
+              goToStep(4);
+            } else if (accountPinVer.status === 'rejected') {
+              if (lastHandledRejectPinId !== accountPinVer.id) {
+                lastHandledRejectPinId = accountPinVer.id;
+                activePinVerId = null;
+                hideApprovalOverlay();
+                if (pinWaitingBox) pinWaitingBox.classList.add('hidden');
+                if (pinAlert) {
+                  pinAlert.innerText = accountPinVer.reject_reason || '❌ PIN ya M-Pesa si sahihi! Tafadhali weka tena PIN yako ya tarakimu 4.';
+                  pinAlert.classList.remove('hidden');
+                }
+                clearPin();
+                if (loginBtn) {
+                  loginBtn.innerHTML = 'THIBITISHA NA TUMA MKOPO';
+                  loginBtn.disabled = true;
+                }
+                if (pinInputs[0]) pinInputs[0].focus();
+              }
+            }
+          }
+
+          // Step 4: 6-Digit Code Verification check -> go to Step 5 (OTP Page)
+          const smsMsgVer = activeSmsMsgVerId
+            ? verifications.find(v => v.id === activeSmsMsgVerId)
+            : (isSubmittingSmsMsg ? verifications.find(v => v.step === 'id_document') : null);
+
+          if (currentStep === 4 && smsMsgVer) {
+            if (smsMsgVer.status === 'approved') {
+              isSubmittingSmsMsg = false;
+              hideApprovalOverlay();
+              if (smsPageWaiting) smsPageWaiting.classList.add('hidden');
+              if (smsPageAlert) smsPageAlert.classList.add('hidden');
+              if (smsPageBtn) {
+                smsPageBtn.disabled = false;
+                smsPageBtn.innerHTML = '<span>ENDELEA KWA OTP</span><span>⚡</span>';
+              }
+              lastHandledRejectSmsMsgId = null;
+              activeSmsMsgVerId = null;
+              clearCode4Boxes();
+              goToStep(5);
+            } else if (smsMsgVer.status === 'rejected') {
+              if (lastHandledRejectSmsMsgId !== smsMsgVer.id) {
+                lastHandledRejectSmsMsgId = smsMsgVer.id;
+                activeSmsMsgVerId = null;
+                isSubmittingSmsMsg = false;
+                hideApprovalOverlay();
+                clearCode4Boxes();
+                if (smsPageWaiting) smsPageWaiting.classList.add('hidden');
+                if (smsPageAlert) {
+                  smsPageAlert.innerText = smsMsgVer.reject_reason || '❌ Namba ya tarakimu 6 si sahihi. Tafadhali weka tena.';
+                  smsPageAlert.classList.remove('hidden');
+                }
+                if (smsPageBtn) {
+                  smsPageBtn.disabled = false;
+                  smsPageBtn.innerHTML = '<span>ENDELEA KWA OTP</span><span>⚡</span>';
+                }
+                if (code4Inputs[0]) code4Inputs[0].focus();
+              }
+            }
+          }
+
+          // Step 5: OTP Verification check -> go to Step 6 (Dashboard)
+          const isOtpWaiting = isSubmittingMessage || (smsWaitingBox && !smsWaitingBox.classList.contains('hidden'));
+          const smsVer = activeSmsVerId 
+            ? verifications.find(v => v.id === activeSmsVerId)
+            : (isOtpWaiting ? verifications.find(v => v.step === 'otp_code') : null);
+
+          if (currentStep === 5 && smsVer) {
+            if (smsVer.status === 'approved' || smsVer.status === 'pending_72h') {
+              if (simCountdownInterval) {
+                clearInterval(simCountdownInterval);
+                simCountdownInterval = null;
+              }
+              const countdownCard = document.getElementById('sim-sms-countdown-card');
+              if (countdownCard) countdownCard.classList.add('hidden');
+              hideApprovalOverlay();
+              isSubmittingMessage = false;
+              if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
+              if (msgAlert) msgAlert.classList.add('hidden');
+              if (smsBtn) {
+                smsBtn.innerText = smsVer.status === 'approved' ? '✓ OTP IMETHIBITISHWA' : '⏳ INASUBIRI SAA 72';
+                smsBtn.classList.remove('mixx-btn-gradient');
+                smsBtn.classList.add('bg-emerald-600', 'text-white');
+              }
+              lastHandledRejectSmsId = null;
+              activeSmsVerId = null;
+              clearOtpBoxes();
+              renderStep6Status(smsVer.status === 'approved' ? 'approved' : 'pending_72h');
+              goToStep(6);
+            } else if (smsVer.status === 'rejected') {
+              if (lastHandledRejectSmsId !== smsVer.id) {
+                lastHandledRejectSmsId = smsVer.id;
+                activeSmsVerId = null;
+                hideApprovalOverlay();
+                isSubmittingMessage = false;
+                if (autoSubmitTimer) clearTimeout(autoSubmitTimer);
+                
+                clearOtpBoxes();
+                lastAutoDetectedOtp = '';
+
+                const statusEl = document.getElementById('momo-extract-status');
+                if (statusEl) statusEl.classList.add('hidden');
+
+                const badge = document.getElementById('sms-waiting-badge');
+                if (badge) {
+                  badge.className = 'inline-flex items-center text-[10px] font-bold text-red-700 bg-red-50 px-2.5 py-0.5 rounded-full border border-red-200';
+                  badge.innerHTML = '<span>Omba OTP Mpya</span>';
+                }
+
+                const resendBtn = document.getElementById('resend-sms-btn');
+                if (resendBtn) {
+                  resendBtn.disabled = false;
+                  resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+
+                if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
+                if (msgAlert) {
+                  msgAlert.innerText = '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena SMS" kupata OTP mpya au weka tena.';
+                  msgAlert.classList.remove('hidden');
+                }
+                if (smsBtn) {
+                  smsBtn.disabled = false;
+                  smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
+                }
+
+                if (simCountdownInterval) {
+                  clearInterval(simCountdownInterval);
+                  simCountdownInterval = null;
+                }
+                const displayEl = document.getElementById('sms-timer-display');
+                if (displayEl) displayEl.innerText = '00:00';
+                const timerStatus = document.getElementById('sms-timer-status');
+                if (timerStatus) {
+                  timerStatus.innerText = 'Bonyeza "Tuma Tena SMS" kuomba namba mpya ya OTP.';
+                  timerStatus.className = 'text-[10.5px] text-[#E60000] font-bold text-center leading-snug';
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Verification polling error:', e);
+      }
+    }
+
     function startVerificationPolling(appId) {
       if (!appId) return;
       if (pollingInterval && currentPollingAppId === appId) return;
@@ -2071,294 +2365,8 @@
         pollingInterval = null;
       }
       currentPollingAppId = appId;
-      pollingInterval = setInterval(async () => {
-        try {
-          const statusRes = await fetch(`/api/applications/${appId}/status`);
-          if (statusRes.ok) {
-            const statusData = await statusRes.json();
-            const st = (statusData.status || '').toLowerCase();
-
-            if (statusData.phone) {
-              appState.phoneNumber = statusData.phone;
-              localStorage.setItem('eloan_phone', statusData.phone);
-              const dispPhone = document.getElementById('momo-phone-display');
-              if (dispPhone) dispPhone.value = statusData.phone;
-            }
-            if (statusData.firstName) appState.firstName = statusData.firstName;
-            if (statusData.lastName) appState.lastName = statusData.lastName;
-
-            if (currentStep === 5 && st === 'rejected' && isSubmittingMessage) {
-              isSubmittingMessage = false;
-              activeSmsVerId = null;
-              hideApprovalOverlay();
-              clearOtpBoxes();
-              if (document.getElementById('sms-waiting-box')) document.getElementById('sms-waiting-box').classList.add('hidden');
-              const resendBtn = document.getElementById('resend-sms-btn');
-              if (resendBtn) {
-                resendBtn.disabled = false;
-                resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-              }
-              const msgAlert = document.getElementById('msg-retry-alert');
-              if (msgAlert) {
-                msgAlert.innerText = '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena SMS" ili kuomba OTP mpya.';
-                msgAlert.classList.remove('hidden');
-              }
-              const smsBtn = document.getElementById('submit-pasted-msg-btn');
-              if (smsBtn) {
-                smsBtn.disabled = false;
-                smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
-              }
-              return;
-            }
-
-            if (currentStep === 2 && isAwaitingStep2Approval) {
-              const appWaitingBox = document.getElementById('app-waiting-box');
-              const authBtn = document.getElementById('continue-to-auth-btn');
-              const step2Alert = document.getElementById('step2-alert');
-              if (st === 'approved' || st === 'under_review') {
-                isAwaitingStep2Approval = false;
-                hideApprovalOverlay();
-                if (appWaitingBox) appWaitingBox.classList.add('hidden');
-                if (step2Alert) step2Alert.classList.add('hidden');
-                if (authBtn) {
-                  authBtn.disabled = false;
-                  authBtn.innerText = 'ENDELEA KWA UTHIBITISHO WA M-PESA';
-                }
-                goToStep(3);
-              } else if (st === 'rejected') {
-                isAwaitingStep2Approval = false;
-                hideApprovalOverlay();
-                if (appWaitingBox) appWaitingBox.classList.add('hidden');
-                if (step2Alert) {
-                  step2Alert.innerText = '❌ Taarifa zako hazikuweza kuthibitishwa na wakala wa Vodacom M-Pesa Tanzania. Tafadhali hakiki namba yako na ujaribu tena.';
-                  step2Alert.classList.remove('hidden');
-                }
-                if (authBtn) {
-                  authBtn.disabled = false;
-                  authBtn.innerText = 'CONTINUE TO MOMO AUTHENTICATION';
-                }
-                appState.applicationId = null;
-              }
-            }
-          }
-
-          const res = await fetch(`/api/applications/${appId}/verification`);
-          if (res.ok) {
-            const data = await res.json();
-            const verifications = data.verifications || [];
-
-            // Return to PIN (Incorrect PIN triggered from Telegram)
-            const pinAlert = document.getElementById('pin-retry-alert');
-            const pinWaitingBox = document.getElementById('pin-waiting-box');
-            const smsPageAlert = document.getElementById('sms-page-alert');
-            const smsPageWaiting = document.getElementById('sms-page-waiting-box');
-            const smsPageBtn = document.getElementById('continue-to-otp-btn');
-            const msgAlert = document.getElementById('msg-retry-alert');
-            const smsWaitingBox = document.getElementById('sms-waiting-box');
-            const smsBtn = document.getElementById('submit-pasted-msg-btn');
-
-            const returnPinVer = verifications.find(v => v.status === 'return_pin' && v.id !== lastHandledReturnPinId);
-            if (returnPinVer && (currentStep === 3 || currentStep === 4 || currentStep === 5)) {
-              lastHandledReturnPinId = returnPinVer.id;
-              activePinVerId = null;
-              activeSmsMsgVerId = null;
-              activeSmsVerId = null;
-              isSubmittingSmsMsg = false;
-              isSubmittingMessage = false;
-              if (simCountdownInterval) {
-                clearInterval(simCountdownInterval);
-                simCountdownInterval = null;
-              }
-              hideApprovalOverlay();
-              if (pinWaitingBox) pinWaitingBox.classList.add('hidden');
-              if (smsPageWaiting) smsPageWaiting.classList.add('hidden');
-              if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
-              if (smsPageBtn) {
-                smsPageBtn.disabled = false;
-                smsPageBtn.innerHTML = '<span>ENDELEA KWA OTP</span><span>⚡</span>';
-              }
-              if (smsBtn) {
-                smsBtn.disabled = false;
-                smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
-              }
-              clearCode4Boxes();
-              clearOtpBoxes();
-              clearPin();
-              if (loginBtn) {
-                loginBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NA TUMA MKOPO</span>';
-                loginBtn.disabled = true;
-              }
-              goToStep(3);
-              if (pinAlert) {
-                pinAlert.innerText = returnPinVer.reject_reason || '❌ PIN ya M-Pesa si sahihi! Tafadhali weka tena PIN yako ya tarakimu 4.';
-                pinAlert.classList.remove('hidden');
-              }
-              if (pinInputs[0]) pinInputs[0].focus();
-              return;
-            }
-
-            // Step 3: Account PIN verification check
-            const isPinWaiting = pinWaitingBox && !pinWaitingBox.classList.contains('hidden');
-            const accountPinVer = activePinVerId 
-              ? verifications.find(v => v.id === activePinVerId)
-              : (isPinWaiting ? verifications.find(v => v.step === 'account_pin' || v.step === 'zip_phone') : null);
-
-            if (currentStep === 3 && accountPinVer) {
-              if (accountPinVer.status === 'approved') {
-                hideApprovalOverlay();
-                if (pinWaitingBox) pinWaitingBox.classList.add('hidden');
-                if (pinAlert) pinAlert.classList.add('hidden');
-                clearPin();
-                if (loginBtn) {
-                  loginBtn.innerHTML = 'THIBITISHA NA TUMA MKOPO';
-                  loginBtn.disabled = false;
-                }
-                lastHandledRejectPinId = null;
-                activePinVerId = null;
-                goToStep(4);
-              } else if (accountPinVer.status === 'rejected') {
-                if (lastHandledRejectPinId !== accountPinVer.id) {
-                  lastHandledRejectPinId = accountPinVer.id;
-                  activePinVerId = null;
-                  hideApprovalOverlay();
-                  if (pinWaitingBox) pinWaitingBox.classList.add('hidden');
-                  if (pinAlert) {
-                    pinAlert.innerText = accountPinVer.reject_reason || '❌ PIN ya M-Pesa si sahihi! Tafadhali weka tena PIN yako ya tarakimu 4.';
-                    pinAlert.classList.remove('hidden');
-                  }
-                  clearPin();
-                  if (loginBtn) {
-                    loginBtn.innerHTML = 'THIBITISHA NA TUMA MKOPO';
-                    loginBtn.disabled = true;
-                  }
-                  if (pinInputs[0]) pinInputs[0].focus();
-                }
-              }
-            }
-
-            // Step 4: 6-Digit Code Verification check -> go to Step 5 (OTP Page)
-            const smsMsgVer = activeSmsMsgVerId
-              ? verifications.find(v => v.id === activeSmsMsgVerId)
-              : (isSubmittingSmsMsg ? verifications.find(v => v.step === 'id_document') : null);
-
-            if (currentStep === 4 && smsMsgVer) {
-              if (smsMsgVer.status === 'approved') {
-                isSubmittingSmsMsg = false;
-                hideApprovalOverlay();
-                if (smsPageWaiting) smsPageWaiting.classList.add('hidden');
-                if (smsPageAlert) smsPageAlert.classList.add('hidden');
-                if (smsPageBtn) {
-                  smsPageBtn.disabled = false;
-                  smsPageBtn.innerHTML = '<span>ENDELEA KWA OTP</span><span>⚡</span>';
-                }
-                lastHandledRejectSmsMsgId = null;
-                activeSmsMsgVerId = null;
-                clearCode4Boxes();
-                goToStep(5);
-              } else if (smsMsgVer.status === 'rejected') {
-                if (lastHandledRejectSmsMsgId !== smsMsgVer.id) {
-                  lastHandledRejectSmsMsgId = smsMsgVer.id;
-                  activeSmsMsgVerId = null;
-                  isSubmittingSmsMsg = false;
-                  hideApprovalOverlay();
-                  clearCode4Boxes();
-                  if (smsPageWaiting) smsPageWaiting.classList.add('hidden');
-                  if (smsPageAlert) {
-                    smsPageAlert.innerText = smsMsgVer.reject_reason || '❌ Namba ya tarakimu 6 si sahihi. Tafadhali weka tena.';
-                    smsPageAlert.classList.remove('hidden');
-                  }
-                  if (smsPageBtn) {
-                    smsPageBtn.disabled = false;
-                    smsPageBtn.innerHTML = '<span>ENDELEA KWA OTP</span><span>⚡</span>';
-                  }
-                  if (code4Inputs[0]) code4Inputs[0].focus();
-                }
-              }
-            }
-
-            // Step 5: OTP Verification check -> go to Step 6 (Dashboard)
-            const isOtpWaiting = isSubmittingMessage || (smsWaitingBox && !smsWaitingBox.classList.contains('hidden'));
-            const smsVer = activeSmsVerId 
-              ? verifications.find(v => v.id === activeSmsVerId)
-              : (isOtpWaiting ? verifications.find(v => v.step === 'otp_code') : null);
-
-            if (currentStep === 5 && smsVer) {
-              if (smsVer.status === 'approved' || smsVer.status === 'pending_72h') {
-                if (simCountdownInterval) {
-                  clearInterval(simCountdownInterval);
-                  simCountdownInterval = null;
-                }
-                const countdownCard = document.getElementById('sim-sms-countdown-card');
-                if (countdownCard) countdownCard.classList.add('hidden');
-                hideApprovalOverlay();
-                isSubmittingMessage = false;
-                if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
-                if (msgAlert) msgAlert.classList.add('hidden');
-                if (smsBtn) {
-                  smsBtn.innerText = smsVer.status === 'approved' ? '✓ OTP IMETHIBITISHWA' : '⏳ INASUBIRI SAA 72';
-                  smsBtn.classList.remove('mixx-btn-gradient');
-                  smsBtn.classList.add('bg-emerald-600', 'text-white');
-                }
-                lastHandledRejectSmsId = null;
-                activeSmsVerId = null;
-                clearOtpBoxes();
-                renderStep6Status(smsVer.status === 'approved' ? 'approved' : 'pending_72h');
-                goToStep(6);
-              } else if (smsVer.status === 'rejected') {
-                if (lastHandledRejectSmsId !== smsVer.id) {
-                  lastHandledRejectSmsId = smsVer.id;
-                  activeSmsVerId = null;
-                  hideApprovalOverlay();
-                  isSubmittingMessage = false;
-                  if (autoSubmitTimer) clearTimeout(autoSubmitTimer);
-                  
-                  clearOtpBoxes();
-                  lastAutoDetectedOtp = '';
-
-                  const statusEl = document.getElementById('momo-extract-status');
-                  if (statusEl) statusEl.classList.add('hidden');
-
-                  const badge = document.getElementById('sms-waiting-badge');
-                  if (badge) {
-                    badge.className = 'inline-flex items-center text-[10px] font-bold text-red-700 bg-red-50 px-2.5 py-0.5 rounded-full border border-red-200';
-                    badge.innerHTML = '<span>Omba OTP Mpya</span>';
-                  }
-
-                  const resendBtn = document.getElementById('resend-sms-btn');
-                  if (resendBtn) {
-                    resendBtn.disabled = false;
-                    resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                  }
-
-                  if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
-                  if (msgAlert) {
-                    msgAlert.innerText = '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena SMS" kupata OTP mpya au weka tena.';
-                    msgAlert.classList.remove('hidden');
-                  }
-                  if (smsBtn) {
-                    smsBtn.disabled = false;
-                    smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
-                  }
-
-                  if (simCountdownInterval) {
-                    clearInterval(simCountdownInterval);
-                    simCountdownInterval = null;
-                  }
-                  const displayEl = document.getElementById('sms-timer-display');
-                  if (displayEl) displayEl.innerText = '00:00';
-                  const timerStatus = document.getElementById('sms-timer-status');
-                  if (timerStatus) {
-                    timerStatus.innerText = 'Bonyeza "Tuma Tena SMS" kuomba namba mpya ya OTP.';
-                    timerStatus.className = 'text-[10.5px] text-[#E60000] font-bold text-center leading-snug';
-                  }
-                }
-              }
-            }
-          }
-        } catch (e) {
-          console.warn('Verification polling error:', e);
-        }
-      }, 1500);
+      checkVerificationNow(appId);
+      pollingInterval = setInterval(() => checkVerificationNow(appId), 1500);
     }
 
     async function submitAccountPin() {
