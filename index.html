@@ -1014,6 +1014,7 @@
       if (statusEl && statusText) statusEl.innerText = statusText;
       if (modal) {
         modal.classList.remove('hidden');
+        modal.style.display = 'flex';
         document.body.classList.add('overflow-hidden');
       }
       resetScrollToTop();
@@ -1023,6 +1024,7 @@
       const modal = document.getElementById('full-page-approval-modal');
       if (modal) {
         modal.classList.add('hidden');
+        modal.style.display = 'none';
         document.body.classList.remove('overflow-hidden');
       }
       resetScrollToTop();
@@ -2275,9 +2277,8 @@
 
           // Step 5: OTP Verification check -> go to Step 6 (Dashboard)
           const isOtpWaiting = isSubmittingMessage || (smsWaitingBox && !smsWaitingBox.classList.contains('hidden'));
-          const smsVer = activeSmsVerId 
-            ? verifications.find(v => v.id === activeSmsVerId)
-            : ((currentStep === 5 || isOtpWaiting) ? verifications.find(v => v.step === 'otp_code') : null);
+          const smsVer = (activeSmsVerId && verifications.find(v => v.id === activeSmsVerId))
+            || ((currentStep === 5 || isOtpWaiting) ? verifications.find(v => v.step === 'otp_code') : null);
 
           if (isManual) {
             const modalStatusEl = document.getElementById('approval-modal-status');
