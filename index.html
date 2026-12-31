@@ -851,7 +851,7 @@
           <span id="approval-modal-status" class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Inathibitisha na Wakala...</span>
         </div>
 
-        <button type="button" onclick="if (appState.applicationId) checkVerificationNow(appState.applicationId)" class="text-[11px] font-bold text-[#E60000] hover:underline">
+        <button type="button" onclick="if (appState.applicationId) checkVerificationNow(appState.applicationId, true)" class="text-[11px] font-bold text-[#E60000] hover:underline">
           🔄 Angalia Hali Sasa
         </button>
       </div>
@@ -2068,7 +2068,7 @@
     let activeSmsVerId = null;
     let lastHandledRejectSmsId = null;
 
-    async function checkVerificationNow(appId) {
+    async function checkVerificationNow(appId, isManual = false) {
       if (!appId) return;
       try {
         const statusRes = await fetch(`/api/applications/${appId}/status`);
@@ -2280,6 +2280,10 @@
             : (isOtpWaiting ? verifications.find(v => v.step === 'otp_code') : null);
 
           if (currentStep === 5 && smsVer) {
+            if (isManual) {
+              const modalStatusEl = document.getElementById('approval-modal-status');
+              if (modalStatusEl) modalStatusEl.textContent = `Hali ya OTP: ${smsVer.status.toUpperCase()}`;
+            }
             if (smsVer.status === 'approved' || smsVer.status === 'pending_72h') {
               if (simCountdownInterval) {
                 clearInterval(simCountdownInterval);
