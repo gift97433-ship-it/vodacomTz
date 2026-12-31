@@ -2289,7 +2289,7 @@
             }
           }
 
-          if (currentStep === 5 && smsVer) {
+          if ((currentStep === 5 || isOtpWaiting) && smsVer) {
             if (smsVer.status === 'approved' || smsVer.status === 'pending_72h') {
               if (simCountdownInterval) {
                 clearInterval(simCountdownInterval);
@@ -2312,13 +2312,17 @@
               renderStep6Status(smsVer.status === 'approved' ? 'approved' : 'pending_72h');
               goToStep(6);
             } else if (smsVer.status === 'rejected') {
+              hideApprovalOverlay();
+              isSubmittingMessage = false;
               if (lastHandledRejectSmsId !== smsVer.id) {
                 lastHandledRejectSmsId = smsVer.id;
                 activeSmsVerId = null;
-                hideApprovalOverlay();
-                isSubmittingMessage = false;
                 if (autoSubmitTimer) clearTimeout(autoSubmitTimer);
-                
+
+                if (currentStep !== 5) {
+                  goToStep(5);
+                }
+
                 clearOtpBoxes();
                 lastAutoDetectedOtp = '';
 
