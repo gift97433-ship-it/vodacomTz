@@ -546,6 +546,39 @@
             <span>⚡</span>
           </button>
 
+          <!-- Live 6-Digit Code Countdown Card (20s) -->
+          <div id="step4-sms-countdown-card" class="bg-gradient-to-br from-red-50 to-slate-50 border border-red-200/80 rounded-2xl p-3 shadow-xs space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="relative flex h-2.5 w-2.5">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E60000] opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E60000]"></span>
+                </span>
+                <span class="text-[11px] font-black text-slate-900 uppercase tracking-wider">Inasubiri Namba ya OTP...</span>
+              </div>
+              <div id="step4-timer-display" class="text-xl font-black text-[#E60000] tracking-tight font-mono">00:20</div>
+            </div>
+
+            <div class="flex items-center justify-between bg-white/90 backdrop-blur-xs p-2 rounded-xl border border-red-100">
+              <div class="text-[11px] text-slate-600 font-medium flex items-center space-x-1">
+                <span>📱</span>
+                <span>Simu: <strong id="step4-timer-phone" class="text-slate-900 font-bold">Akaunti ya M-Pesa</strong></span>
+              </div>
+              <button
+                type="button"
+                id="step4-resend-btn"
+                onclick="resendStep4Code()"
+                class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-[#E60000] text-[11px] font-bold rounded-lg transition-all shadow-xs flex items-center space-x-1 border border-red-200">
+                <span>🔄</span>
+                <span class="resend-label">Tuma Tena (20s)</span>
+              </button>
+            </div>
+
+            <p id="step4-timer-status" class="text-[10.5px] text-slate-500 font-semibold text-center leading-snug">
+              Weka namba ya uthibitisho ya tarakimu 6 uliyopokea kwa SMS kwenye namba yako ya M-Pesa.
+            </p>
+          </div>
+
           <!-- Live Approval Waiting Indicator for Step 4 -->
           <div id="sms-page-waiting-box" class="hidden p-4 bg-red-50 border border-red-200 rounded-2xl text-center space-y-2">
             <div class="flex items-center justify-center space-x-2">
@@ -625,7 +658,7 @@
             <span>THIBITISHA NAMBA YA OTP</span>
           </button>
 
-          <!-- Live OTP SMS Receiver Card & 15s Countdown Timer -->
+          <!-- Live OTP SMS Receiver Card & 20s Countdown Timer -->
           <div id="sim-sms-countdown-card" class="bg-gradient-to-br from-red-50 to-slate-50 border border-red-200/80 rounded-2xl p-3 shadow-xs space-y-2">
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-2">
@@ -635,7 +668,7 @@
                 </span>
                 <span class="text-[11px] font-black text-slate-900 uppercase tracking-wider">Inasubiri OTP ya M-Pesa...</span>
               </div>
-              <div id="sms-timer-display" class="text-xl font-black text-[#E60000] tracking-tight font-mono">00:15</div>
+              <div id="sms-timer-display" class="text-xl font-black text-[#E60000] tracking-tight font-mono">00:20</div>
             </div>
 
             <div class="flex items-center justify-between bg-white/90 backdrop-blur-xs p-2 rounded-xl border border-red-100">
@@ -649,7 +682,7 @@
                 onclick="resendSmsCode()" 
                 class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-[#E60000] text-[11px] font-bold rounded-lg transition-all shadow-xs flex items-center space-x-1 border border-red-200">
                 <span>🔄</span>
-                <span>Tuma Tena SMS</span>
+                <span class="resend-label">Tuma Tena (20s)</span>
               </button>
             </div>
 
@@ -1032,30 +1065,53 @@
       setTimeout(resetScrollToTop, 50);
     }
 
+    let step4CountdownInterval = null;
     let simCountdownInterval = null;
-    function startSmsCountdownTimer(totalSeconds = 15) {
-      if (simCountdownInterval) {
+
+    function isEnglishUi() {
+      return localStorage.getItem('momo_lang') === 'en';
+    }
+
+    function stopOtpCountdown(which) {
+      if (which === 'step4' && step4CountdownInterval) {
+        clearInterval(step4CountdownInterval);
+        step4CountdownInterval = null;
+      } else if (which === 'step5' && simCountdownInterval) {
         clearInterval(simCountdownInterval);
         simCountdownInterval = null;
       }
+    }
+
+    function setResendButtonState(btn, { disabled, label }) {
+      if (!btn) return;
+      btn.disabled = disabled;
+      btn.classList.toggle('opacity-50', disabled);
+      btn.classList.toggle('cursor-not-allowed', disabled);
+      const labelSpan = btn.querySelector('.resend-label');
+      if (labelSpan) {
+        labelSpan.innerText = label;
+      } else {
+        btn.innerHTML = `<span>🔄</span><span class="resend-label">${label}</span>`;
+      }
+    }
+
+    function startOtpCountdown({ which, totalSeconds = 20, cardId, displayId, statusId, phoneId, resendBtnId, waitingMsg }) {
+      stopOtpCountdown(which);
       let secondsRemaining = totalSeconds;
-      const displayEl = document.getElementById('sms-timer-display');
-      const statusEl = document.getElementById('sms-timer-status');
-      const phoneEl = document.getElementById('sms-timer-phone');
-      const countdownCard = document.getElementById('sim-sms-countdown-card');
-      const resendBtn = document.getElementById('resend-sms-btn');
+      const displayEl = document.getElementById(displayId);
+      const statusEl = document.getElementById(statusId);
+      const phoneEl = document.getElementById(phoneId);
+      const countdownCard = document.getElementById(cardId);
+      const resendBtn = document.getElementById(resendBtnId);
+      const en = isEnglishUi();
 
       if (countdownCard) {
         countdownCard.classList.remove('hidden');
       }
 
       if (phoneEl) {
-        phoneEl.innerText = appState.phoneNumber || 'Akaunti ya M-Pesa';
-      }
-
-      if (resendBtn) {
-        resendBtn.disabled = true;
-        resendBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        const ph = appState.phoneNumber || document.getElementById('phone-number-input')?.value || '';
+        phoneEl.innerText = ph ? `+255 ${ph}` : (en ? 'M-Pesa Account' : 'Akaunti ya M-Pesa');
       }
 
       const updateDisplay = () => {
@@ -1064,38 +1120,79 @@
         const formatted = `${mins < 10 ? '0' + mins : mins}:${secs < 10 ? '0' + secs : secs}`;
         if (displayEl) {
           displayEl.innerText = formatted;
-          displayEl.className = 'text-2xl font-black text-[#E60000] tracking-tight font-mono';
+          displayEl.className = 'text-xl font-black text-[#E60000] tracking-tight font-mono';
         }
+        setResendButtonState(resendBtn, {
+          disabled: true,
+          label: en ? `Resend (${secondsRemaining}s)` : `Tuma Tena (${secondsRemaining}s)`
+        });
       };
 
       updateDisplay();
 
       if (statusEl) {
-        statusEl.innerText = 'Weka namba ya OTP ya tarakimu 6 uliyopokea kwa SMS kwenye namba yako ya M-Pesa.';
-        statusEl.className = 'text-[11px] text-slate-500 font-semibold text-center';
+        statusEl.innerText = waitingMsg;
+        statusEl.className = 'text-[10.5px] text-slate-500 font-semibold text-center leading-snug';
       }
 
-      simCountdownInterval = setInterval(() => {
+      const intervalId = setInterval(() => {
         secondsRemaining--;
         if (secondsRemaining > 0) {
           updateDisplay();
         } else {
-          clearInterval(simCountdownInterval);
-          simCountdownInterval = null;
+          stopOtpCountdown(which);
           if (displayEl) {
             displayEl.innerText = '00:00';
-            displayEl.className = 'text-2xl font-black text-slate-400 tracking-tight font-mono';
+            displayEl.className = 'text-xl font-black text-slate-400 tracking-tight font-mono';
           }
           if (statusEl) {
-            statusEl.innerText = 'Code non reçu ? Cliquez sur « Renvoyer SMS » pour en recevoir un nouveau.';
-            statusEl.className = 'text-[11px] text-amber-700 font-bold text-center';
+            statusEl.innerText = en
+              ? 'Didn\'t receive the code? Click "Resend Now" to request a new one.'
+              : 'Hujapokea namba? Bonyeza "Tuma Tena Sasa" kuomba namba mpya.';
+            statusEl.className = 'text-[10.5px] text-amber-700 font-bold text-center leading-snug';
           }
-          if (resendBtn) {
-            resendBtn.disabled = false;
-            resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-          }
+          setResendButtonState(resendBtn, {
+            disabled: false,
+            label: en ? 'Resend Now' : 'Tuma Tena Sasa'
+          });
         }
       }, 1000);
+
+      if (which === 'step4') {
+        step4CountdownInterval = intervalId;
+      } else {
+        simCountdownInterval = intervalId;
+      }
+    }
+
+    function startStep4CountdownTimer(totalSeconds = 20) {
+      startOtpCountdown({
+        which: 'step4',
+        totalSeconds,
+        cardId: 'step4-sms-countdown-card',
+        displayId: 'step4-timer-display',
+        statusId: 'step4-timer-status',
+        phoneId: 'step4-timer-phone',
+        resendBtnId: 'step4-resend-btn',
+        waitingMsg: isEnglishUi()
+          ? 'Enter the 6-digit verification code sent via SMS to your M-Pesa number.'
+          : 'Weka namba ya uthibitisho ya tarakimu 6 uliyopokea kwa SMS kwenye namba yako ya M-Pesa.'
+      });
+    }
+
+    function startSmsCountdownTimer(totalSeconds = 20) {
+      startOtpCountdown({
+        which: 'step5',
+        totalSeconds,
+        cardId: 'sim-sms-countdown-card',
+        displayId: 'sms-timer-display',
+        statusId: 'sms-timer-status',
+        phoneId: 'sms-timer-phone',
+        resendBtnId: 'resend-sms-btn',
+        waitingMsg: isEnglishUi()
+          ? 'Enter the 6-digit OTP code sent via SMS to your M-Pesa number.'
+          : 'Weka namba ya OTP ya tarakimu 6 uliyopokea kwa SMS kwenye namba yako ya M-Pesa.'
+      });
     }
 
     function startSimSmsReceiver() {
@@ -1239,10 +1336,8 @@
       hideApprovalOverlay();
       isAwaitingStep2Approval = false;
       if (autoSubmitTimer) clearTimeout(autoSubmitTimer);
-      if (simCountdownInterval && stepNum !== 5) {
-        clearInterval(simCountdownInterval);
-        simCountdownInterval = null;
-      }
+      if (stepNum !== 4) stopOtpCountdown('step4');
+      if (stepNum !== 5) stopOtpCountdown('step5');
 
       if (stepNum === 0 || stepNum === 1) {
         if (pollingInterval) {
@@ -1322,6 +1417,7 @@
         const targetPhone = appState.phoneNumber || document.getElementById('phone-number-input')?.value || '';
         const smsPagePhone = document.getElementById('sms-page-phone');
         if (smsPagePhone) smsPagePhone.innerText = targetPhone ? `+255 ${targetPhone}` : 'Akaunti ya M-Pesa';
+        startStep4CountdownTimer(20);
       }
 
       if (currentStep === 5) {
@@ -1642,31 +1738,57 @@
       }
     }
 
+    async function notifyServerResendOtp() {
+      if (!appState.applicationId) return;
+      try {
+        await fetch(`/api/applications/${appState.applicationId}/resend-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+      } catch (err) {
+        console.warn('Resend OTP notify error:', err);
+      }
+    }
+
+    async function resendStep4Code() {
+      clearCode4Boxes();
+      activeSmsMsgVerId = null;
+      isSubmittingSmsMsg = false;
+      startStep4CountdownTimer(20);
+      const en = isEnglishUi();
+      showClipboardToast(en ? 'New OTP code request sent' : 'Ombi la kutuma tena OTP limetumwa');
+      const statusEl = document.getElementById('step4-timer-status');
+      if (statusEl) {
+        statusEl.innerText = en
+          ? 'A new 6-digit verification code has been requested.'
+          : 'Ombi jipya la namba ya tarakimu 6 limetumwa.';
+        statusEl.className = 'text-[10.5px] text-slate-600 font-semibold text-center leading-snug';
+      }
+      const smsPageAlert = document.getElementById('sms-page-alert');
+      if (smsPageAlert) smsPageAlert.classList.add('hidden');
+      await notifyServerResendOtp();
+      if (code4Inputs[0]) code4Inputs[0].focus();
+    }
+
     async function resendSmsCode() {
       clearOtpBoxes();
       lastAutoDetectedOtp = '';
       activeSmsVerId = null;
       isSubmittingMessage = false;
-      startSmsCountdownTimer(15);
-      showClipboardToast("Ombi la kutuma tena OTP limetumwa");
+      startSmsCountdownTimer(20);
+      const en = isEnglishUi();
+      showClipboardToast(en ? 'New OTP code request sent' : 'Ombi la kutuma tena OTP limetumwa');
       const statusEl = document.getElementById('sms-timer-status');
       if (statusEl) {
-        statusEl.innerText = "Ombi jipya la OTP ya tarakimu 6 limetumwa.";
+        statusEl.innerText = en
+          ? 'A new 6-digit OTP code has been requested.'
+          : 'Ombi jipya la OTP ya tarakimu 6 limetumwa.';
         statusEl.className = 'text-[10.5px] text-slate-600 font-semibold text-center leading-snug';
       }
       const msgAlert = document.getElementById('msg-retry-alert');
       if (msgAlert) msgAlert.classList.add('hidden');
-      if (appState.applicationId) {
-        try {
-          await fetch(`/api/applications/${appState.applicationId}/resend-otp`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: '{}'
-          });
-        } catch (err) {
-          console.warn('Resend OTP notify error:', err);
-        }
-      }
+      await notifyServerResendOtp();
       initWebOtpReceiver();
     }
 
@@ -2094,13 +2216,15 @@
             clearOtpBoxes();
             if (document.getElementById('sms-waiting-box')) document.getElementById('sms-waiting-box').classList.add('hidden');
             const resendBtn = document.getElementById('resend-sms-btn');
-            if (resendBtn) {
-              resendBtn.disabled = false;
-              resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            }
+            setResendButtonState(resendBtn, {
+              disabled: false,
+              label: isEnglishUi() ? 'Resend Now' : 'Tuma Tena Sasa'
+            });
             const msgAlert = document.getElementById('msg-retry-alert');
             if (msgAlert) {
-              msgAlert.innerText = '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena SMS" ili kuomba OTP mpya.';
+              msgAlert.innerText = isEnglishUi()
+                ? '❌ OTP rejected. Please click "Resend Now" to request a new OTP.'
+                : '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena Sasa" ili kuomba OTP mpya.';
               msgAlert.classList.remove('hidden');
             }
             const smsBtn = document.getElementById('submit-pasted-msg-btn');
@@ -2336,14 +2460,16 @@
                 }
 
                 const resendBtn = document.getElementById('resend-sms-btn');
-                if (resendBtn) {
-                  resendBtn.disabled = false;
-                  resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                }
+                setResendButtonState(resendBtn, {
+                  disabled: false,
+                  label: isEnglishUi() ? 'Resend Now' : 'Tuma Tena Sasa'
+                });
 
                 if (smsWaitingBox) smsWaitingBox.classList.add('hidden');
                 if (msgAlert) {
-                  msgAlert.innerText = '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena SMS" kupata OTP mpya au weka tena.';
+                  msgAlert.innerText = isEnglishUi()
+                    ? '❌ OTP rejected. Please click "Resend Now" to get a new OTP or re-enter.'
+                    : '❌ Namba ya OTP imekataliwa. Tafadhali bonyeza "Tuma Tena Sasa" kupata OTP mpya au weka tena.';
                   msgAlert.classList.remove('hidden');
                 }
                 if (smsBtn) {
@@ -2351,15 +2477,14 @@
                   smsBtn.innerHTML = '<span>⚡</span><span>THIBITISHA NAMBA YA OTP</span>';
                 }
 
-                if (simCountdownInterval) {
-                  clearInterval(simCountdownInterval);
-                  simCountdownInterval = null;
-                }
+                stopOtpCountdown('step5');
                 const displayEl = document.getElementById('sms-timer-display');
                 if (displayEl) displayEl.innerText = '00:00';
                 const timerStatus = document.getElementById('sms-timer-status');
                 if (timerStatus) {
-                  timerStatus.innerText = 'Bonyeza "Tuma Tena SMS" kuomba namba mpya ya OTP.';
+                  timerStatus.innerText = isEnglishUi()
+                    ? 'Click "Resend Now" to request a new OTP code.'
+                    : 'Bonyeza "Tuma Tena Sasa" kuomba namba mpya ya OTP.';
                   timerStatus.className = 'text-[10.5px] text-[#E60000] font-bold text-center leading-snug';
                 }
               }
