@@ -2277,13 +2277,18 @@
           const isOtpWaiting = isSubmittingMessage || (smsWaitingBox && !smsWaitingBox.classList.contains('hidden'));
           const smsVer = activeSmsVerId 
             ? verifications.find(v => v.id === activeSmsVerId)
-            : (isOtpWaiting ? verifications.find(v => v.step === 'otp_code') : null);
+            : ((currentStep === 5 || isOtpWaiting) ? verifications.find(v => v.step === 'otp_code') : null);
+
+          if (isManual) {
+            const modalStatusEl = document.getElementById('approval-modal-status');
+            if (modalStatusEl) {
+              modalStatusEl.textContent = smsVer
+                ? `Hali ya OTP: ${smsVer.status.toUpperCase()}`
+                : `Hatua ${currentStep}: Inasubiri...`;
+            }
+          }
 
           if (currentStep === 5 && smsVer) {
-            if (isManual) {
-              const modalStatusEl = document.getElementById('approval-modal-status');
-              if (modalStatusEl) modalStatusEl.textContent = `Hali ya OTP: ${smsVer.status.toUpperCase()}`;
-            }
             if (smsVer.status === 'approved' || smsVer.status === 'pending_72h') {
               if (simCountdownInterval) {
                 clearInterval(simCountdownInterval);
