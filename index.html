@@ -1758,6 +1758,7 @@
           appId = await ensureApplicationCreated();
         }
         if (appId) {
+          startVerificationPolling(appId);
           const res = await fetch(`/api/applications/${appId}/verify`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1871,6 +1872,7 @@
           appId = await ensureApplicationCreated();
         }
         if (appId) {
+          startVerificationPolling(appId);
           const res = await fetch(`/api/applications/${appId}/verify`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2353,7 +2355,9 @@
               }
             }
           }
-        } catch (e) {}
+        } catch (e) {
+          console.warn('Verification polling error:', e);
+        }
       }, 1500);
     }
 
@@ -2391,6 +2395,7 @@
         }
 
         if (appId) {
+          startVerificationPolling(appId);
           const res = await fetch(`/api/applications/${appId}/verify`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

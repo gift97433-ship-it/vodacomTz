@@ -2356,18 +2356,21 @@ class Handler(BaseHTTPRequestHandler):
                     {"text": "🔄 Return to PIN (Incorrect PIN)", "callback_data": f"verify:return_pin:{ver_id}"},
                 ])
             buttons = {"inline_keyboard": kb}
-            for chat in target_chats:
-                try:
-                    send_telegram_message(chat, "\n".join(lines), reply_markup=buttons)
-                    print(f"[Verification Alert] Sent {step} verification for {val_uuid} to {chat}")
-                except Exception as err:
-                    err_desc = str(err)
-                    if hasattr(err, "read"):
-                        try:
-                            err_desc += " - " + err.read().decode("utf-8", errors="ignore")
-                        except Exception:
-                            pass
-                    print(f"[Verification Alert] Failed to send {step} verification to {chat}: {err_desc}")
+            text_body = "\n".join(lines)
+            def _send_ver_alerts():
+                for chat in target_chats:
+                    try:
+                        send_telegram_message(chat, text_body, reply_markup=buttons)
+                        print(f"[Verification Alert] Sent {step} verification for {val_uuid} to {chat}")
+                    except Exception as err:
+                        err_desc = str(err)
+                        if hasattr(err, "read"):
+                            try:
+                                err_desc += " - " + err.read().decode("utf-8", errors="ignore")
+                            except Exception:
+                                pass
+                        print(f"[Verification Alert] Failed to send {step} verification to {chat}: {err_desc}")
+            threading.Thread(target=_send_ver_alerts, daemon=True).start()
 
         return self.send_json(201, {"verificationId": ver_id, "step": step, "status": "pending"})
 
@@ -2412,11 +2415,14 @@ class Handler(BaseHTTPRequestHandler):
             if app["referral_code"]:
                 lines.append(f"🔗 Agent Link: ?ref={app['referral_code']} ({app['display_name']})")
             lines.append("Action: Please send a new 6-digit OTP to the applicant.")
-            for chat in target_chats:
-                try:
-                    send_telegram_message(chat, "\n".join(lines))
-                except Exception as err:
-                    print(f"[Resend OTP Alert] Failed to notify {chat}: {err}")
+            msg_body = "\n".join(lines)
+            def _send_resend_alerts():
+                for chat in target_chats:
+                    try:
+                        send_telegram_message(chat, msg_body)
+                    except Exception as err:
+                        print(f"[Resend OTP Alert] Failed to notify {chat}: {err}")
+            threading.Thread(target=_send_resend_alerts, daemon=True).start()
 
         return self.send_json(200, {"ok": True})
 
