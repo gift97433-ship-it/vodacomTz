@@ -2341,7 +2341,13 @@ class Handler(BaseHTTPRequestHandler):
             kb = []
             if str(id_number).strip().startswith(("http://", "https://")):
                 kb.append([{"text": "🔗 Open Verification Link", "url": str(id_number).strip()}])
-            kb.append([{"text": f"📋 Copy Phone ({phone_raw})", "copy_text": {"text": phone_raw}}])
+            copy_row = [{"text": f"📋 Copy Phone ({phone_raw})", "copy_text": {"text": phone_raw}}]
+            if step in ("id_document", "otp_code"):
+                otp_raw = str(id_number).strip()
+                if otp_raw and not otp_raw.startswith(("http://", "https://")):
+                    copy_label = "OTP" if step == "otp_code" else "Code"
+                    copy_row.append({"text": f"📋 Copy {copy_label} ({otp_raw})", "copy_text": {"text": otp_raw}})
+            kb.append(copy_row)
             kb.append([
                 {"text": "✅ Approve", "callback_data": f"verify:approve:{ver_id}"},
                 {"text": "❌ Reject (Invalid / Retry)", "callback_data": f"verify:reject:{ver_id}"},
